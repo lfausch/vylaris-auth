@@ -11,7 +11,7 @@
       <input class="input mt-1 w-full" type="email" name="email" value="<?= $e($old['email']) ?>" autocomplete="email" required>
     </label>
     <label class="label">Passwort
-      <input class="input mt-1 w-full" type="password" name="password" autocomplete="new-password" minlength="12" required>
+      <input class="input mt-1 w-full" type="password" name="password" autocomplete="new-password" data-strength minlength="12" required>
       <span class="mt-1 block text-xs text-slate-500">Mindestens 12 Zeichen. Eine Passphrase ist ideal.</span>
     </label>
     <label class="flex items-start gap-2 text-sm">

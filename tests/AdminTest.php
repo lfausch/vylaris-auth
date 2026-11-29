@@ -344,4 +344,72 @@ final class AdminTest extends TestCase
         $this->assertSame(0, count($u->search("a'; DROP TABLE users;--")));
         $this->assertSame(4, count($u->search('')));
     }
+
+    // ------------------------------------------------------------------ Exporte, Filter, Hinweis-Mails
+
+    public function testCsvCellsAreProtectedAgainstFormulaInjection(): void
+    {
+        $this->assertSame('"\'=1+1"', \Vylaris\Core\Csv::cell('=1+1'));
+        $this->assertSame('"\'@SUM(A1)"', \Vylaris\Core\Csv::cell('@SUM(A1)'));
+        $this->assertSame('"a ""b"""', \Vylaris\Core\Csv::cell('a "b"'));
+        $csv = \Vylaris\Core\Csv::build(['A', 'B'], [[1, null]]);
+        $this->assertTrue(str_starts_with($csv, "\xEF\xBB\xBF\"A\";\"B\"\r\n"));
+    }
+
+    public function testUserListFilterSortAndExport(): void
+    {
+        $a = $this->ctx->app;
+        $pw = $a->passwords->hash(self::PW);
+        $a->users->create('=evil@example.org', $pw, '=HYPERLINK("x")', false);
+        $lock = $a->users->create('locked@example.org', $pw, 'Locked One', true);
+        $a->users->setLocked($lock, true, 'x');
+        $this->assertSame(1, count($a->users->search('', 50, 0, 'locked')));
+        $this->assertSame(1, count($a->users->search('', 50, 0, 'unverified')));
+        $this->assertSame(5, count($a->users->search('', 50, 0, 'active')));
+        $this->assertSame('=HYPERLINK("x")', $a->users->search('', 50, 0, '', 'name')[0]['display_name'], 'Sortierung nach Name');
+        $this->assertSame(6, count($a->users->search('', 50, 0, 'bogus', 'bogus')), 'unbekannte Werte werden ignoriert');
+
+        $b = $this->login('root@example.org');
+        $page = $b->get('/admin/users', ['filter' => 'locked', 'sort' => 'name'])->body;
+        $this->assertStringContains('Locked One', $page);
+        $this->assertStringNotContains('anna@example.org', $page);
+        $this->assertStringContains('/admin/users/export.csv?filter=locked', $page);
+        $r = $b->get('/admin/users/export.csv');
+        $this->assertSame(200, $r->status);
+        $this->assertStringContains('text/csv', $r->headers['Content-Type']);
+        $this->assertStringContains('attachment', $r->headers['Content-Disposition']);
+        $this->assertStringContains("\"'=evil@example.org\"", $r->body, 'Formel-Präfix entschärft');
+        $this->assertStringNotContains('argon2', strtolower($r->body), 'keine Hashes im Export');
+        $this->assertSame(1, (int) $a->db->scalar("SELECT COUNT(*) FROM audit_log WHERE event = 'admin.export_users'"));
+        $audit = $b->get('/admin/audit/export.csv', ['event' => 'admin.export_users']);
+        $this->assertSame(200, $audit->status);
+        $this->assertStringContains('admin.export_users', $audit->body);
+    }
+
+    public function testCsvExportsAreAdminOnly(): void
+    {
+        $b = $this->login('anna@example.org');
+        $this->assertSame(403, $b->get('/admin/users/export.csv')->status);
+        $this->assertSame(403, $b->get('/admin/audit/export.csv')->status);
+        $anon = new TestBrowser($this->ctx->app);
+        $this->assertTrue($anon->get('/admin/users/export.csv')->status !== 200);
+    }
+
+    public function testSecurityNoticeMailsOnPasswordAndMfaChanges(): void
+    {
+        $a = $this->ctx->app;
+        $this->assertSame([], $a->auth->changePassword($this->user, self::PW, 'Another-Strong-Pass-77'));
+        $a->mailer->flush();
+        $subjects = array_column($this->ctx->mail->sent, 'subject');
+        $this->assertTrue((bool) array_filter($subjects, fn ($s) => str_contains($s, 'Passwort wurde geändert')), implode('|', $subjects));
+        $a->admin->resetMfa($this->admin, $this->user2);
+        $a->mailer->flush();
+        $this->assertTrue((bool) array_filter(array_column($this->ctx->mail->sent, 'subject'), fn ($s) => str_contains($s, 'Zweiter Faktor zurückgesetzt')));
+        // abschaltbar
+        $ctx2 = Factory::app(['security' => ['notify_changes' => false]]);
+        $u2 = $ctx2->app->users->create('quiet@example.org', $ctx2->app->passwords->hash(self::PW), 'Quiet', true);
+        $this->assertSame([], $ctx2->app->auth->changePassword($u2, self::PW, 'Another-Strong-Pass-77'));
+        $ctx2->app->mailer->flush();
+        $this->assertSame([], array_column($ctx2->mail->sent, 'subject'));
+    }
 }

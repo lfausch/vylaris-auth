@@ -15,6 +15,8 @@ final class AdminController extends BaseController
         $r->post('/admin/changelog/seen', fn (Request $q) => $this->guard($q, fn ($u) => $this->changelogSeen($u)));
         $r->get('/admin/users/new', fn (Request $q) => $this->guard($q, fn ($u) => $this->render('admin/wizard_user')));
         $r->get('/admin/apps/new', fn (Request $q) => $this->guard($q, fn ($u) => $this->render('admin/wizard_app')));
+        $r->get('/admin/users/export.csv', fn (Request $q) => $this->guard($q, fn ($u) => $this->exportUsers($q, $u)));
+        $r->get('/admin/audit/export.csv', fn (Request $q) => $this->guard($q, fn ($u) => $this->exportAudit($q, $u)));
         $r->get('/admin/users', fn (Request $q) => $this->guard($q, fn ($u) => $this->users($q, $u)));
         $r->post('/admin/users', fn (Request $q) => $this->guard($q, fn ($u) => $this->createUser($q, $u)));
         $r->get('/admin/users/{id}', fn (Request $q, array $p) => $this->guard($q, fn ($u) => $this->userDetail((int) $p['id'], $u)));
@@ -65,11 +67,43 @@ final class AdminController extends BaseController
     {
         $term = mb_substr($q->str('q'), 0, 100);
         $page = max(1, (int) $q->str('page', '1'));
+        [$filter, $sort] = $this->userListOptions($q);
         return $this->render('admin/users', [
-            'users' => $this->app->users->search($term, 50, ($page - 1) * 50),
-            'term' => $term, 'page' => $page,
+            'users' => $this->app->users->search($term, 50, ($page - 1) * 50, $filter, $sort),
+            'term' => $term, 'page' => $page, 'filter' => $filter, 'sort' => $sort,
             'flash' => $this->app->session()->flash('ok'), 'err' => $this->app->session()->flash('err'),
         ]);
+    }
+
+    /** @return array{0:string,1:string} Statusfilter und Sortierung aus der Abfrage (nur erlaubte Werte). */
+    private function userListOptions(Request $q): array
+    {
+        $filter = in_array($q->str('filter'), \Vylaris\Repository\UserRepository::FILTERS, true) ? $q->str('filter') : '';
+        $sort = array_key_exists($q->str('sort'), \Vylaris\Repository\UserRepository::SORTS) ? $q->str('sort') : 'id';
+        return [$filter, $sort];
+    }
+
+    private function exportUsers(Request $q, array $actor): Response
+    {
+        [$filter, $sort] = $this->userListOptions($q);
+        $rows = [];
+        foreach ($this->app->users->search(mb_substr($q->str('q'), 0, 100), 5000, 0, $filter, $sort) as $u) {
+            $rows[] = [$u['id'], $u['display_name'], $u['email'], $u['status'], $u['email_verified_at'] ? 'ja' : 'nein', $u['last_login_at'] ?? '', $u['created_at']];
+        }
+        $this->app->audit->log('admin.export_users', (int) $actor['id'], ['rows' => count($rows)]);
+        return \Vylaris\Core\Csv::response('benutzer-' . date('Ymd') . '.csv', \Vylaris\Core\Csv::build(['ID', 'Name', 'E-Mail', 'Status', 'E-Mail verifiziert', 'Letzte Anmeldung (UTC)', 'Erstellt (UTC)'], $rows));
+    }
+
+    private function exportAudit(Request $q, array $actor): Response
+    {
+        $event = preg_match('/^[a-z0-9_.]{1,80}$/', $q->str('event')) ? $q->str('event') : null;
+        $uid = ctype_digit($q->str('user')) && $q->str('user') !== '' ? (int) $q->str('user') : null;
+        $rows = [];
+        foreach ($this->app->audit->recent(5000, $event, $uid) as $ev) {
+            $rows[] = [$ev['id'], $ev['created_at'], $ev['event'], $ev['user_id'] ?? '', $ev['actor_id'] ?? '', $ev['client_id'] ?? '', $ev['ip'] ?? '', $ev['details'] ?? ''];
+        }
+        $this->app->audit->log('admin.export_audit', (int) $actor['id'], ['rows' => count($rows)]);
+        return \Vylaris\Core\Csv::response('audit-' . date('Ymd') . '.csv', \Vylaris\Core\Csv::build(['ID', 'Zeit (UTC)', 'Ereignis', 'Benutzer', 'Akteur', 'Client', 'IP', 'Details'], $rows));
     }
 
     private function createUser(Request $q, array $actor): Response

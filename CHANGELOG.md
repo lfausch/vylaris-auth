@@ -3,6 +3,13 @@
 Format: `## Version – Datum`, darunter Stichpunkte mit `- `. Neueste Version zuerst.
 Die Einträge bis zur installierten Version werden jedem Administrator einmal im Admin-Bereich angezeigt.
 
+## 2.1.0 – 2026-11-29
+- Neu: **CSV-Export** der Benutzerliste (respektiert Suche, Filter und Sortierung) und des Audit-Logs (respektiert den Ereignis-/Benutzerfilter) – Excel-tauglich (UTF-8, Semikolon), mit Schutz vor Formel-Injection. Jeder Export steht im Audit-Log (`admin.export_users`, `admin.export_audit`).
+- Neu: **Benutzerliste** mit Statusfilter (aktiv, gesperrt, unverifiziert, inaktiv seit 90 Tagen), Sortierung (neueste, letzte Anmeldung, Name, E-Mail, Erstellt) und einer Spalte „Letzte Anmeldung“.
+- Neu: **Kopieren-Knöpfe** für Client-ID und Client-Secret einer neuen Anwendung sowie „Alle kopieren“ und „Als Textdatei speichern“ bei den Recovery-Codes.
+- Neu: **Passwortstärke-Anzeige** bei Registrierung, Passwort-Zurücksetzen und Passwortänderung (nur Anzeige im Browser; die verbindlichen Regeln prüft weiterhin der Server).
+- Neu: **Hinweis-Mails bei Sicherheitsänderungen**: Passwort geändert, Passwort zurückgesetzt, Authenticator-App entfernt, Zwei-Faktor durch einen Administrator zurückgesetzt. Abschaltbar mit `security.notify_changes = false`.
+
 ## 2.0.0 – 2026-10-29
 - Entfernt: Das gesamte Lizenzsystem. VylarisAuth läuft wieder ohne Schlüssel, Lizenzpool, Plätze oder Funktionsbeschränkungen: Registrierung, Anlegen von Konten, Social Login, Passkeys, Anwendungen, Audit-Log und Branding stehen allen offen. Die Seiten „Admin → Lizenz“ und „Konto → Lizenz“, die Lizenz-Karte in der Nutzerbearbeitung und der Lizenz-Schritt im Assistenten entfallen, ebenso der Cron-Teil und die Konfiguration. Beim Update löscht eine Migration die zugehörigen Datenbanktabellen und Protokolleinträge; ein `license`-Block in der `config/config.php` wird ignoriert und kann gelöscht werden.
 - Geändert: Neue Konten über Social Login sind wieder möglich, wenn der Anbieter „Registrierung erlauben“ aktiviert hat und eine bestätigte E-Mail-Adresse liefert.

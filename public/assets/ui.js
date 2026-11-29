@@ -93,6 +93,87 @@
       window.addEventListener('pagehide', function () { set(false); });
     });
 
+
+    // Kopieren: <button data-copy="Text"> oder data-copy-target="#id" (Einträge zeilenweise). Speichern: data-download-target + data-download-name.
+    function textOf(sel) {
+      var el = document.querySelector(sel);
+      if (!el) { return ''; }
+      var items = el.querySelectorAll('li');
+      return items.length ? Array.prototype.map.call(items, function (li) { return li.textContent.trim(); }).join('\n') : el.textContent.trim();
+    }
+    function flash(btn, text) {
+      var old = btn.innerHTML;
+      btn.textContent = text;
+      window.setTimeout(function () { btn.innerHTML = old; }, 1600);
+    }
+    document.querySelectorAll('[data-copy], [data-copy-target]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = btn.hasAttribute('data-copy') ? btn.getAttribute('data-copy') : textOf(btn.getAttribute('data-copy-target'));
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'sr-only';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+          document.body.removeChild(ta);
+          flash(btn, ok ? 'Kopiert' : 'Nicht möglich');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { flash(btn, 'Kopiert'); }, fallback);
+        } else { fallback(); }
+      });
+    });
+    document.querySelectorAll('[data-download-target]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var blob = new Blob([textOf(btn.getAttribute('data-download-target')) + '\n'], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = btn.getAttribute('data-download-name') || 'download.txt';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        flash(btn, 'Gespeichert');
+      });
+    });
+
+    // Passwortstärke: reine Anzeige im Browser (Eingabe wird nirgends hin gesendet). Die verbindlichen Regeln prüft der Server.
+    var COMMON = ['password', 'passwort', 'qwertz', 'qwerty', '123456', 'abcdef', 'letmein', 'welcome', 'admin', 'iloveyou', 'vylaris'];
+    function strength(pw) {
+      if (!pw) { return { s: -1, label: '' }; }
+      var score = 0;
+      var classes = (/[a-zäöü]/.test(pw) ? 1 : 0) + (/[A-ZÄÖÜ]/.test(pw) ? 1 : 0) + (/[0-9]/.test(pw) ? 1 : 0) + (/[^A-Za-z0-9äöüÄÖÜ]/.test(pw) ? 1 : 0);
+      if (pw.length >= 12) { score++; }
+      if (pw.length >= 16) { score++; }
+      if (pw.length >= 20) { score++; }
+      if (classes >= 3) { score++; }
+      var low = pw.toLowerCase();
+      var weak = COMMON.some(function (c) { return low.indexOf(c) !== -1; }) || /^(.)\1+$/.test(pw) || /(.)\1{3,}/.test(pw) || new Set(pw.split('')).size < 6;
+      if (weak) { score = Math.min(score, 1); }
+      if (pw.length < 12) { score = Math.min(score, 0); }
+      score = Math.max(0, Math.min(4, score));
+      return { s: score, label: ['Zu schwach', 'Schwach', 'Okay', 'Gut', 'Sehr stark'][score] };
+    }
+    document.querySelectorAll('input[data-strength]').forEach(function (input) {
+      var host = input.parentNode.classList.contains('pw-wrap') ? input.parentNode : input;
+      var meter = document.createElement('div');
+      meter.className = 'pw-meter';
+      meter.setAttribute('aria-live', 'polite');
+      meter.hidden = true;
+      var bar = document.createElement('span');
+      bar.className = 'pw-meter-bar';
+      var text = document.createElement('span');
+      text.className = 'pw-meter-text';
+      meter.appendChild(bar);
+      meter.appendChild(text);
+      host.parentNode.insertBefore(meter, host.nextSibling);
+      input.addEventListener('input', function () {
+        var r = strength(input.value);
+        meter.hidden = r.s < 0;
+        if (r.s < 0) { return; }
+        meter.className = 'pw-meter s' + r.s;
+        text.textContent = (input.value.length < 12 ? 'Mindestens 12 Zeichen · ' : '') + r.label;
+      });
+    });
+
     // Seitenleiste: ab Desktop-Breite immer offen, auf dem Handy zunächst eingeklappt (Knopf „Menü“)
     var side = document.querySelector('details[data-sidebar]');
     if (side && window.matchMedia) {

@@ -6,7 +6,7 @@
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <input type="hidden" name="token" value="<?= $e($token) ?>">
     <label class="label">Neues Passwort
-      <input class="input mt-1 w-full" type="password" name="password" autocomplete="new-password" minlength="12" required autofocus>
+      <input class="input mt-1 w-full" type="password" name="password" autocomplete="new-password" data-strength minlength="12" required autofocus>
     </label>
     <button class="btn btn-primary w-full" type="submit">Passwort speichern</button>
   </form>

@@ -1,21 +1,37 @@
 <?php $cur = '/admin/users'; require __DIR__ . '/_nav.php'; ?>
 <section class="card">
   <h1 class="text-xl font-semibold">Benutzer</h1>
-  <form method="get" action="/admin/users" class="mt-4 flex gap-2">
-    <input class="input w-full" name="q" value="<?= $e($term) ?>" placeholder="E-Mail oder Name suchen" maxlength="100">
-    <button class="btn btn-primary" type="submit">Suchen</button>
+  <?php
+    $link = function (array $over) use ($term, $filter, $sort) {
+        $p = array_filter(array_merge(['q' => $term, 'filter' => $filter, 'sort' => $sort === 'id' ? '' : $sort], $over), fn ($v) => $v !== '' && $v !== null);
+        return '/admin/users' . ($p ? '?' . http_build_query($p, '', '&amp;') : '');
+    };
+    $filters = ['' => 'Alle', 'active' => 'Aktiv', 'locked' => 'Gesperrt', 'unverified' => 'Unverifiziert', 'inactive' => 'Inaktiv (90 Tage)'];
+    $sorts = ['id' => 'Neueste zuerst', 'login' => 'Letzte Anmeldung', 'name' => 'Name', 'email' => 'E-Mail', 'created' => 'Erstellt'];
+    $exportParams = array_filter(['q' => $term, 'filter' => $filter, 'sort' => $sort === 'id' ? '' : $sort], fn ($v) => $v !== '');
+  ?>
+  <form method="get" action="/admin/users" class="mt-4 flex flex-wrap gap-2">
+    <input class="input w-full sm:w-72" name="q" value="<?= $e($term) ?>" placeholder="E-Mail oder Name suchen" maxlength="100">
+    <select class="input" name="filter" aria-label="Status">
+      <?php foreach ($filters as $k => $l): ?><option value="<?= $e($k) ?>"<?= $filter === $k ? ' selected' : '' ?>><?= $e($l) ?></option><?php endforeach; ?>
+    </select>
+    <select class="input" name="sort" aria-label="Sortierung">
+      <?php foreach ($sorts as $k => $l): ?><option value="<?= $e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= $e($l) ?></option><?php endforeach; ?>
+    </select>
+    <button class="btn btn-primary" type="submit"><i class="bx bx-search"></i> Suchen</button>
+    <a class="btn btn-secondary" href="/admin/users/export.csv<?= $exportParams ? '?' . http_build_query($exportParams, '', '&amp;') : '' ?>"><i class="bx bx-download"></i> CSV-Export</a>
   </form>
   <div class="table-wrap mt-4"><table class="w-full text-left text-sm">
-    <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="py-1 pr-3">ID</th><th class="pr-3">Name</th><th class="pr-3">E-Mail</th><th class="pr-3">Status</th><th>Verifiziert</th></tr></thead>
+    <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="py-1 pr-3">ID</th><th class="pr-3">Name</th><th class="pr-3">E-Mail</th><th class="pr-3">Status</th><th class="pr-3">Verifiziert</th><th>Letzte Anmeldung</th></tr></thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
     <?php foreach ($users as $u): ?>
-      <tr><td class="py-2 pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><?= $e($u['status']) ?></td><td><?= $u['email_verified_at'] ? 'ja' : 'nein' ?></td></tr>
+      <tr><td class="py-2 pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><?= $e($u['status']) ?></td><td class="pr-3"><?= $u['email_verified_at'] ? 'ja' : 'nein' ?></td><td class="whitespace-nowrap"><?= $u['last_login_at'] ? $e($u['last_login_at']) : '–' ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$users): ?><tr><td colspan="5" class="py-2 text-slate-500">Keine Treffer.</td></tr><?php endif; ?>
+    <?php if (!$users): ?><tr><td colspan="6" class="py-2 text-slate-500">Keine Treffer.</td></tr><?php endif; ?>
     </tbody></table></div>
   <div class="mt-3 flex gap-4 text-sm">
-    <?php if ($page > 1): ?><a class="link" href="/admin/users?q=<?= $e(rawurlencode($term)) ?>&amp;page=<?= $page - 1 ?>">← Zurück</a><?php endif; ?>
-    <?php if (count($users) === 50): ?><a class="link" href="/admin/users?q=<?= $e(rawurlencode($term)) ?>&amp;page=<?= $page + 1 ?>">Weiter →</a><?php endif; ?>
+    <?php if ($page > 1): ?><a class="link" href="<?= $link(['page' => $page - 1]) ?>">← Zurück</a><?php endif; ?>
+    <?php if (count($users) === 50): ?><a class="link" href="<?= $link(['page' => $page + 1]) ?>">Weiter →</a><?php endif; ?>
   </div>
 </section>
 <section class="card mt-6">

@@ -115,20 +115,47 @@ final class UserRepository
         );
     }
 
-    public function search(string $term = '', int $limit = 50, int $offset = 0): array
+    public const SORTS = [
+        'id' => 'id DESC', 'name' => 'display_name ASC, id ASC', 'email' => 'email ASC',
+        'login' => 'COALESCE(last_login_at, created_at) DESC, id DESC', 'created' => 'created_at DESC, id DESC',
+    ];
+    public const FILTERS = ['active', 'locked', 'unverified', 'inactive'];
+
+    /**
+     * Benutzer suchen (Freitext) mit optionalem Statusfilter und Sortierung.
+     * $filter: active | locked | unverified | inactive (seit über 90 Tagen nicht angemeldet).
+     */
+    public function search(string $term = '', int $limit = 50, int $offset = 0, string $filter = '', string $sort = 'id'): array
     {
-        $limit = max(1, min(200, $limit));
+        $limit = max(1, min(5000, $limit));
         $offset = max(0, $offset);
+        $where = [];
+        $p = [];
         if ($term !== '') {
             $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term) . '%';
-            return $this->db->all(
-                "SELECT id, email, display_name, status, email_verified_at, last_login_at, created_at FROM users
-                 WHERE email LIKE ? ESCAPE '!' OR display_name LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT $limit OFFSET $offset",
-                [$like, $like]
-            );
+            $where[] = "(email LIKE ? ESCAPE '!' OR display_name LIKE ? ESCAPE '!')";
+            array_push($p, $like, $like);
         }
+        switch ($filter) {
+            case 'active':
+                $where[] = "status = 'active'";
+                break;
+            case 'locked':
+                $where[] = "status = 'locked'";
+                break;
+            case 'unverified':
+                $where[] = 'email_verified_at IS NULL';
+                break;
+            case 'inactive':
+                $where[] = 'COALESCE(last_login_at, created_at) < ?';
+                $p[] = \Vylaris\Core\Clock::db(\Vylaris\Core\Clock::now() - 90 * 86400);
+                break;
+        }
+        $order = self::SORTS[$sort] ?? self::SORTS['id'];
         return $this->db->all(
-            "SELECT id, email, display_name, status, email_verified_at, last_login_at, created_at FROM users ORDER BY id DESC LIMIT $limit OFFSET $offset"
+            'SELECT id, email, display_name, status, email_verified_at, last_login_at, created_at FROM users'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . " ORDER BY $order LIMIT $limit OFFSET $offset",
+            $p
         );
     }
 

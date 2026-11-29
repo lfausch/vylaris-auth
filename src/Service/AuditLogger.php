@@ -66,7 +66,7 @@ final class AuditLogger
             $sql .= ' AND user_id = ?';
             $p[] = $userId;
         }
-        $sql .= ' ORDER BY id DESC LIMIT ' . max(1, min(500, $limit));
+        $sql .= ' ORDER BY id DESC LIMIT ' . max(1, min(5000, $limit));
         return $this->db->all($sql, $p);
     }
 

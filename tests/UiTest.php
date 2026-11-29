@@ -136,4 +136,18 @@ final class UiTest extends TestCase
         }
         $this->assertFalse(\Vylaris\Core\Watermark::touchesCss('.card{border-width:2px}'));
     }
+
+    public function testPasswordStrengthAndCopyHooksArePresent(): void
+    {
+        $ctx = $this->ctx();
+        $anon = new TestBrowser($ctx->app);
+        $this->assertStringContains('data-strength', $anon->get('/register')->body);
+        $js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/ui.js');
+        foreach (['input[data-strength]', '[data-copy]', 'data-download-target'] as $hook) {
+            $this->assertStringContains($hook, $js, $hook);
+        }
+        $css = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css');
+        $this->assertStringContains('.pw-meter', $css);
+        $this->assertStringContains('.copy-btn', $css);
+    }
 }

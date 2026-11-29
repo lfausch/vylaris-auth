@@ -237,6 +237,7 @@ final class MfaController extends BaseController
             return $this->totpPage($q, ['Das Passwort ist falsch.'], 403);
         }
         $this->app->mfa->disableTotp((int) $user['id']);
+        $this->app->auth->securityNotice($user, 'Authenticator-App entfernt', 'Die Authenticator-App wurde soeben von Ihrem Konto bei {app} entfernt.');
         $this->app->session()->flash('ok', 'Authenticator-App entfernt.');
         return $this->redirect('/account');
     }

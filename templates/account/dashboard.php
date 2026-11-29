@@ -33,7 +33,7 @@
     <form method="post" action="/account/password" class="mt-3 grid gap-3 md:grid-cols-3">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <input class="input" type="password" name="current_password" placeholder="Aktuelles Passwort" autocomplete="current-password" required>
-      <input class="input" type="password" name="new_password" placeholder="Neues Passwort (min. 12 Zeichen)" autocomplete="new-password" minlength="12" required>
+      <input class="input" type="password" name="new_password" data-strength placeholder="Neues Passwort (min. 12 Zeichen)" autocomplete="new-password" minlength="12" required>
       <button class="btn btn-primary" type="submit">Ändern</button>
     </form>
   </section>

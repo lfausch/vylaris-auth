@@ -102,12 +102,15 @@ final class AdminService
     /** Setzt MFA zurück (verlorenes Gerät). Alle Sitzungen werden beendet. */
     public function resetMfa(int $actorId, int $targetId): void
     {
-        $this->target($actorId, $targetId);
+        $user = $this->target($actorId, $targetId);
         $this->db->run('DELETE FROM mfa_totp WHERE user_id = ?', [$targetId]);
         $this->db->run('DELETE FROM webauthn_credentials WHERE user_id = ?', [$targetId]);
         $this->db->run('DELETE FROM mfa_recovery_codes WHERE user_id = ?', [$targetId]);
         $this->sessions->revokeAll($targetId);
         $this->audit->log('admin.mfa_reset', $targetId, [], $actorId);
+        if ($this->config->get('security.notify_changes', true) && !empty($user['email'])) {
+            $this->mailer->queue((string) $user['email'], 'Zweiter Faktor zurückgesetzt', "Ein Administrator hat die Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Recovery-Codes) Ihres Kontos bei {app} zurückgesetzt. Alle Geräte wurden abgemeldet.\n\nRichten Sie Ihren zweiten Faktor nach der nächsten Anmeldung neu ein. Haben Sie das nicht veranlasst, wenden Sie sich an Ihre Administration.\n");
+        }
     }
 
     /** Legt ein Konto an und versendet einen Einladungslink zum Setzen des Passworts (3 Tage gültig). */

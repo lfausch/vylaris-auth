@@ -335,6 +335,9 @@ final class AuthService
         $this->sessions->revokeAll($userId);
         $this->sessions->revokeAllTokensForUser($userId);
         $this->audit->log('auth.password_reset', $userId);
+        if (!empty($user['last_login_at'])) { // beim erstmaligen Festlegen (Einladung) wäre die Mail überflüssig
+            $this->securityNotice($user, 'Ihr Passwort wurde zurückgesetzt', 'Das Passwort Ihres Kontos bei {app} wurde soeben über einen Zurücksetzen-Link geändert. Alle Geräte wurden abgemeldet.');
+        }
         return [];
     }
 
@@ -353,6 +356,17 @@ final class AuthService
         $this->users->setPasswordHash($userId, $this->passwords->hash($new));
         $this->sessions->revokeAll($userId, $keepSessionHash);
         $this->audit->log('auth.password_changed', $userId);
+        $this->securityNotice($user, 'Ihr Passwort wurde geändert', 'Das Passwort Ihres Kontos bei {app} wurde soeben geändert. Andere Geräte wurden abgemeldet.');
         return [];
+    }
+
+    /** Hinweis-Mail zu sicherheitsrelevanten Änderungen (enthält nie Geheimnisse oder Links mit Token). */
+    public function securityNotice(array $user, string $subject, string $what): void
+    {
+        if (!$this->config->get('security.notify_changes', true) || empty($user['email'])) {
+            return;
+        }
+        $this->mailer->queue((string) $user['email'], $subject, $what . "\n\nWaren Sie das nicht? Setzen Sie umgehend Ihr Passwort zurück ("
+            . $this->config->baseUrl() . "/password/forgot) und wenden Sie sich an Ihre Administration.\n");
     }
 }

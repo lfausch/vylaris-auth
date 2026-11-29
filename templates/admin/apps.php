@@ -2,9 +2,9 @@
 <?php if (!empty($secret)): ?>
 <section class="alert alert-warn p-5 mb-6" role="alert">
   <h2 class="font-semibold"><i class="bx bx-key"></i> Anwendung angelegt – Zugangsdaten</h2>
-  <p class="mt-2 text-sm">Client-ID: <code class="select-all break-all"><?= $e($secret['client_id']) ?></code></p>
+  <p class="mt-2 text-sm">Client-ID: <code class="select-all break-all"><?= $e($secret['client_id']) ?></code> <button type="button" class="copy-btn" data-copy="<?= $e($secret['client_id']) ?>"><i class="bx bx-copy"></i> Kopieren</button></p>
   <?php if ($secret['client_secret'] !== null): ?>
-  <p class="mt-1 text-sm">Client-Secret: <code class="select-all break-all"><?= $e($secret['client_secret']) ?></code></p>
+  <p class="mt-1 text-sm">Client-Secret: <code class="select-all break-all"><?= $e($secret['client_secret']) ?></code> <button type="button" class="copy-btn" data-copy="<?= $e($secret['client_secret']) ?>"><i class="bx bx-copy"></i> Kopieren</button></p>
   <p class="mt-2 text-xs">Das Secret wird nur jetzt angezeigt und ist danach nicht mehr abrufbar. Bei Verlust Secret erneuern.</p>
   <?php else: ?><p class="mt-2 text-xs">Öffentlicher Client (PKCE, kein Secret).</p><?php endif; ?>
 </section>

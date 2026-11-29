@@ -70,3 +70,8 @@ Ohne Shell-Zugang: kurzzeitig `security.admin_requires_mfa` auf `false` setzen, 
 - Audit-Log (Admin → Audit-Log): auf `auth.login_failed`, `authz.denied`, `oidc.token_rejected`, `api.client_auth_failed`, Refresh-Token-Wiederverwendung achten.
 - PHP-Fehlerlog des Hostings (Plesk → *Protokolle*). Anwendungsfehler enthalten keine Passwörter/Tokens.
 - Audit-Aufbewahrung: `security.audit_retention_days` (Standard 365, min. 30). Danach löscht der Cron-Job.
+
+## Exporte und Hinweis-Mails
+
+- **CSV-Export:** Admin → Benutzer bzw. Audit-Log → „CSV-Export“. Das Ergebnis folgt den aktiven Filtern (max. 5000 Zeilen). Der Export enthält keine Passwort-Hashes, Tokens oder Secrets und wird im Audit-Log festgehalten.
+- **Hinweis-Mails:** Bei Passwortänderung/-reset, entfernter Authenticator-App und Zwei-Faktor-Reset durch einen Admin erhält der Nutzer eine Mail ohne Links mit Token. Abschalten: `config/config.php` → `security` → `notify_changes => false`.
