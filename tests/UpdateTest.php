@@ -452,4 +452,13 @@ final class UpdateTest extends TestCase
         $this->assertSame(0, $m->run()['update_checked'], 'gedrosselt');
         $this->assertSame('9.9.9', $a->updater->updateAvailable()['version']);
     }
+
+    public function testRenamedGithubOwnerIsMappedAutomatically(): void
+    {
+        $this->assertSame('lfausch/vylaris-auth', GithubSource::DEFAULT_REPO);
+        $this->assertSame('lfausch/vylaris-auth', GithubSource::canonical('VylarisGroup/vylaris-auth'));
+        $this->assertSame('lfausch/vylaris-auth', GithubSource::canonical(' vylarisgroup/Vylaris-Auth '));
+        $this->assertSame('a/b', GithubSource::canonical('a/b'));
+        $this->assertSame('', GithubSource::canonical(''));
+    }
 }

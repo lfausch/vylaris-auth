@@ -32,25 +32,53 @@ foreach ($hrefs as $h) {
     $match = $navPath === $h || ($h !== '/admin' && $h !== '/account' && str_starts_with($navPath, $h . '/'));
     if ($match && strlen($h) > strlen($active)) { $active = $h; }
 }
+$other = $section === 'admin' ? ['/account', 'Konto'] : (!empty($isAdmin) ? ['/admin', 'Administration'] : null);
+$name = (string) ($currentUser['display_name'] ?? $currentUser['email'] ?? '');
+$initial = mb_strtoupper(mb_substr($name !== '' ? $name : '?', 0, 1));
 ?>
-<details class="sidebar" open data-sidebar>
-  <summary class="side-mobile"><span><i class="bx bx-menu"></i> <?= $e($title) ?></span><i class="bx bx-chevron-down side-chevron" aria-hidden="true"></i></summary>
-  <p class="side-title"><?= $e($title) ?></p>
-  <nav class="grid gap-1" aria-label="<?= $e($title) ?>">
+<aside class="sidebar" id="sidebar" data-sidebar aria-label="<?= $e($title) ?>">
+  <div class="sidebar-head">
+    <span class="hidden lg:block"><?php /* Marke */ ?><a href="/" class="brand">
+      <?php if ($brand['hasLogo']): ?>
+        <?php if ($brand['hasSeparateDarkLogo']): ?>
+        <img class="brand-logo logo-light" src="<?= $e($brand['logoUrl']) ?>" alt="<?= $brand['showName'] ? '' : $e($appName) ?>"><img class="brand-logo logo-dark" src="<?= $e($brand['logoDarkUrl']) ?>" alt="" aria-hidden="true">
+        <?php else: ?><img class="brand-logo" src="<?= $e($brand['logoUrl']) ?>" alt="<?= $brand['showName'] ? '' : $e($appName) ?>"><?php endif; ?>
+      <?php else: ?><span class="brand-mark"><i class="bx bxs-shield-alt-2"></i></span><?php endif; ?>
+      <?php if ($brand['showName']): ?><span><?= $e($appName) ?></span><?php endif; ?>
+    </a></span>
+    <span class="text-sm font-semibold lg:hidden"><?= $e($title) ?></span>
+    <button type="button" class="icon-btn lg:hidden" data-nav-close aria-label="Menü schließen"><i class="bx bx-x"></i></button>
+  </div>
+  <?php if ($other !== null): ?>
+  <div class="side-switch" role="group" aria-label="Bereich">
+    <a href="/account" class="<?= $section === 'account' ? 'active' : '' ?>"<?= $section === 'account' ? ' aria-current="true"' : '' ?>>Konto</a>
+    <a href="/admin" class="<?= $section === 'admin' ? 'active' : '' ?>"<?= $section === 'admin' ? ' aria-current="true"' : '' ?>>Administration</a>
+  </div>
+  <?php endif; ?>
+  <button type="button" class="side-search" data-palette-open><i class="bx bx-search"></i> Suchen … <kbd>Strg K</kbd></button>
+  <nav class="sidebar-scroll" aria-label="<?= $e($title) ?>">
   <?php foreach ($tree as $n): ?>
     <?php if (!is_array($n[2] ?? null)): ?>
       <a class="side-link <?= $active === $n[0] ? 'active' : '' ?>" href="<?= $e($n[0]) ?>"<?= $active === $n[0] ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($n[1]) ?>"></i> <?= $e($n[2]) ?></a>
-    <?php else: $open = in_array($active, array_column($n[2], 0), true); ?>
-      <details class="side-group" data-side-key="<?= $e($section . ':' . $n[0]) ?>"<?= $open ? ' open data-active="1"' : '' ?>>
-        <summary class="side-summary"><span><i class="bx <?= $e($n[1]) ?>"></i> <?= $e($n[0]) ?></span><i class="bx bx-chevron-down side-chevron" aria-hidden="true"></i></summary>
-        <div class="side-items">
-        <?php foreach ($n[2] as [$href, $icon, $label]): ?>
-          <a class="side-link <?= $active === $href ? 'active' : '' ?>" href="<?= $e($href) ?>"<?= $active === $href ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($icon) ?>"></i> <?= $e($label) ?></a>
-        <?php endforeach; ?>
-        </div>
-      </details>
+    <?php else: ?>
+      <p class="side-section"><?= $e($n[0]) ?></p>
+      <?php foreach ($n[2] as [$href, $icon, $label]): ?>
+      <a class="side-link <?= $active === $href ? 'active' : '' ?>" href="<?= $e($href) ?>"<?= $active === $href ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($icon) ?>"></i> <?= $e($label) ?></a>
+      <?php endforeach; ?>
     <?php endif; ?>
   <?php endforeach; ?>
   </nav>
-  <?= \Vylaris\Core\Watermark::html() ?>
-</details>
+  <div class="side-foot">
+    <div class="user-chip">
+      <span class="avatar" aria-hidden="true"><?= $e($initial) ?></span>
+      <span class="min-w-0 leading-tight"><span class="block truncate text-sm font-medium"><?= $e($name) ?></span><span class="block truncate text-xs text-slate-500 dark:text-slate-400"><?= $e((string) ($currentUser['email'] ?? '')) ?></span></span>
+    </div>
+    <div class="side-actions">
+      <form method="post" action="/logout" class="contents"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><button class="side-logout" type="submit"><i class="bx bx-log-out text-lg"></i> Abmelden</button></form>
+      <?php if ($brand['allowToggle']): ?>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"><i class="bx bx-moon ico-moon"></i><i class="bx bx-sun ico-sun"></i></button>
+      <?php endif; ?>
+    </div>
+    <?= \Vylaris\Core\Watermark::html() ?>
+  </div>
+</aside>

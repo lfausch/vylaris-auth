@@ -15,7 +15,7 @@
       <form method="post" action="/account/social/<?= $e($i['provider_key']) ?>/unlink" class="flex items-center gap-2">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <?php if ($passwordSet): ?><input class="input input-sm w-40" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required><?php endif; ?>
-        <button class="btn btn-outline-danger btn-sm" type="submit">Trennen</button>
+        <button class="btn btn-outline-danger btn-sm" type="submit" data-confirm="Diese Verknüpfung trennen?">Trennen</button>
       </form>
     </li>
   <?php endforeach; ?>

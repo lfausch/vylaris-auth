@@ -1,6 +1,6 @@
 <?php $cur = '/admin/users'; require __DIR__ . '/_nav.php'; ?>
 <section class="card">
-  <h1 class="text-xl font-semibold">Benutzer</h1>
+  <div class="page-head !mb-0"><div><h1>Benutzer</h1><p>Konten suchen, filtern und verwalten.</p></div><a class="btn btn-primary" href="/admin/users/new"><i class="bx bx-user-plus"></i> Neuer Benutzer</a></div>
   <?php
     $link = function (array $over) use ($term, $filter, $sort) {
         $p = array_filter(array_merge(['q' => $term, 'filter' => $filter, 'sort' => $sort === 'id' ? '' : $sort], $over), fn ($v) => $v !== '' && $v !== null);
@@ -25,9 +25,9 @@
     <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="py-1 pr-3">ID</th><th class="pr-3">Name</th><th class="pr-3">E-Mail</th><th class="pr-3">Status</th><th class="pr-3">Verifiziert</th><th>Letzte Anmeldung</th></tr></thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
     <?php foreach ($users as $u): ?>
-      <tr><td class="py-2 pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><?= $e($u['status']) ?></td><td class="pr-3"><?= $u['email_verified_at'] ? 'ja' : 'nein' ?></td><td class="whitespace-nowrap"><?= $u['last_login_at'] ? $e($u['last_login_at']) : '–' ?></td></tr>
+      <tr><td class="py-2 pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><span class="badge <?= $u['status'] === 'active' ? 'badge-ok' : 'badge-err' ?>"><?= $e($u['status']) ?></span></td><td class="pr-3"><?= $u['email_verified_at'] ? '<span class="badge badge-ok"><i class="bx bx-check"></i> ja</span>' : '<span class="badge badge-warn">nein</span>' ?></td><td class="whitespace-nowrap"><?= $u['last_login_at'] ? $e($u['last_login_at']) : '–' ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$users): ?><tr><td colspan="6" class="py-2 text-slate-500">Keine Treffer.</td></tr><?php endif; ?>
+    <?php if (!$users): ?><tr><td colspan="6" class="py-6 text-center text-slate-500"><i class="bx bx-search-alt block text-3xl text-slate-300"></i>Keine Treffer. Suche oder Filter anpassen.</td></tr><?php endif; ?>
     </tbody></table></div>
   <div class="mt-3 flex gap-4 text-sm">
     <?php if ($page > 1): ?><a class="link" href="<?= $link(['page' => $page - 1]) ?>">← Zurück</a><?php endif; ?>

@@ -70,7 +70,7 @@ return [
     ],
     // Aktualisierung aus GitHub-Releases – siehe docs/UPDATE.md
     'update' => [
-        'repo'        => 'VylarisGroup/vylaris-auth',   // 'besitzer/name'; leer ('') = Updates aus; fehlt der Eintrag, gilt dieses Repository
+        'repo'        => 'lfausch/vylaris-auth',   // 'besitzer/name'; leer ('') = Updates aus; fehlt der Eintrag, gilt dieses Repository
         'token'       => '',     // nur für private Repositories: Fine-grained Token, Berechtigung "Contents: Read-only"
         'check_hours' => 12,     // Cron prüft höchstens so oft auf neue Releases
     ],

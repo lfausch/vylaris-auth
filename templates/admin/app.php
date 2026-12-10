@@ -58,7 +58,7 @@
   <div class="mt-3 flex flex-wrap gap-3">
     <?php if ((int) $c['is_confidential']): ?><form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="rotate_secret"><button class="btn btn-secondary" type="submit">Secret erneuern</button></form><?php endif; ?>
     <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="<?= (int) $c['is_active'] ? 'deactivate' : 'activate' ?>"><button class="btn btn-secondary" type="submit"><?= (int) $c['is_active'] ? 'Deaktivieren' : 'Aktivieren' ?></button></form>
-    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="revoke"><button class="btn btn-danger" type="submit">Endgültig widerrufen</button></form>
+    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="revoke"><button class="btn btn-danger" type="submit" data-confirm="Diese Anwendung endgültig widerrufen? Alle Tokens werden ungültig.">Endgültig widerrufen</button></form>
   </div>
 </section>
 <?php endif; ?>

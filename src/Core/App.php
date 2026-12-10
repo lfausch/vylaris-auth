@@ -86,7 +86,7 @@ final class App
         $this->oauth = new OAuthServer($db, $config, $this->clients, $this->keys, $this->claims, $this->sessions, $this->audit);
         $this->social = new SocialService($db, $config, $http, $this->users, $this->passwords, $this->audit);
         $this->privacy = new PrivacyService($db, $config, $this->users, $this->policy, $this->mailer, $this->audit, $this->brand);
-        $repo = trim((string) $config->get('update.repo', GithubSource::DEFAULT_REPO));
+        $repo = GithubSource::canonical((string) $config->get('update.repo', GithubSource::DEFAULT_REPO));
         if ($updateSource === null && $repo !== '' && GithubSource::validRepo($repo)) {
             $updateSource = new GithubSource($repo, (string) $config->get('update.token', ''));
         }

@@ -13,7 +13,7 @@
       <label class="label">Zum Entfernen Passwort bestätigen
         <input class="input mt-1 w-full" type="password" name="password" autocomplete="current-password" required>
       </label>
-      <button class="btn btn-outline-danger btn-sm" type="submit">Authenticator-App entfernen</button>
+      <button class="btn btn-outline-danger btn-sm" type="submit" data-confirm="Authenticator-App wirklich entfernen? Ihr Konto ist danach weniger gut geschützt.">Authenticator-App entfernen</button>
     </form>
   <?php elseif ($pending): ?>
     <ol class="mt-2 list-decimal space-y-2 pl-5 text-sm">

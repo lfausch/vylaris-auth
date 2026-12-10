@@ -28,19 +28,18 @@ final class UiTest extends TestCase
         return $b;
     }
 
-    public function testAdminPagesHaveCollapsibleSidebarWithActiveGroupOpen(): void
+    public function testAdminPagesHaveSidebarWithSectionsAndActiveLink(): void
     {
         $b = $this->login($this->ctx(), 'admin@example.org');
         $page = $b->get('/admin/apps')->body;
         $this->assertStringContains('class="sidebar"', $page);
         foreach (['Verwaltung', 'Sicherheit', 'System', 'Assistenten'] as $g) {
-            $this->assertStringContains('<summary class="side-summary"><span><i class="bx ', $page);
-            $this->assertStringContains($g, $page);
+            $this->assertStringContains('<p class="side-section">' . $g . '</p>', $page);
         }
-        $this->assertTrue((bool) preg_match('#<details class="side-group" data-side-key="admin:Verwaltung" open data-active="1">#', $page), 'Gruppe der aktuellen Seite ist offen');
-        $this->assertTrue((bool) preg_match('#<details class="side-group" data-side-key="admin:System">#', $page), 'andere Gruppen sind zu');
         $this->assertStringContains('href="/admin/apps" aria-current="page"', $page);
-        $this->assertStringNotContains('aria-label="Administration">' . "\n" . '  <a href="/admin"', $page, 'alte Tab-Leiste entfernt');
+        $this->assertStringContains('data-palette-open', $page, 'Schnellsuche ist erreichbar');
+        $this->assertStringContains('class="skip-link"', $page, 'Sprunglink zum Inhalt');
+        $this->assertStringContains('href="/account"', $page, 'Admins können zwischen Konto und Administration wechseln');
     }
 
     public function testAccountPagesHaveSidebarAndPublicPagesDoNot(): void
@@ -82,13 +81,20 @@ final class UiTest extends TestCase
         $this->assertNotNull($ctx->app->users->findByEmail('neu@example.org'));
     }
 
-    public function testThemeToggleHasVisibleLabelAndFrame(): void
+    public function testThemeToggleIsLabelledAndFramed(): void
     {
         $ctx = $this->ctx();
-        $this->assertStringContains('class="theme-label"', (new TestBrowser($ctx->app))->get('/login')->body);
-        $this->assertStringContains('class="theme-label"', $this->login($ctx, 'admin@example.org')->get('/admin')->body);
+        $this->assertStringContains('data-theme-toggle aria-label="Hell/Dunkel umschalten"', (new TestBrowser($ctx->app))->get('/login')->body);
+        $this->assertStringContains('data-theme-toggle aria-label="Hell/Dunkel umschalten"', $this->login($ctx, 'admin@example.org')->get('/admin')->body);
         $css = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css');
         $this->assertTrue((bool) preg_match('/\.theme-toggle\{[^}]*border-width:1px/', $css), 'Umschalter hat einen sichtbaren Rahmen');
+    }
+
+    public function testButtonsHaveNoPressAnimation(): void
+    {
+        $css = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css');
+        $this->assertTrue(!preg_match('/\.btn[^{]*:active[^{]*\{[^}]*(?:scale|translate)/', $css), 'keine Klick-Animation auf Buttons');
+        $this->assertTrue(!str_contains($css, 'active\\:scale'), 'kein active:scale');
     }
 
     public function testWizardsAreAdminOnly(): void

@@ -25,7 +25,7 @@ final class Watermark
     /** Stellt sicher, dass eine Seite mit Seitenleiste den unveränderten Hinweis enthält. */
     public static function ensure(string $page): string
     {
-        if (!str_contains($page, '<details class="sidebar"') || str_contains($page, self::html()) || str_contains($page, self::html(true))) {
+        if (!str_contains($page, 'class="sidebar"') || str_contains($page, self::html()) || str_contains($page, self::html(true))) {
             return $page;
         }
         $fb = self::html(true);

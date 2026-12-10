@@ -1,4 +1,4 @@
-/* Auth-UI: Theme-Umschalter, Mobile-Navigation, Header-Effekt, Scroll-Fortschritt, Reveal-on-Scroll. Kein Inline-Code (CSP). */
+/* Auth-UI: Theme, Schublade, Schnellsuche, Bestätigungsdialog, Formular-Komfort. Kein Inline-Code (CSP). Keine Klick-Animationen. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -24,25 +24,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var header = document.querySelector('.site-header');
-    var bar = document.querySelector('.scroll-progress');
-    var ticking = false;
-
-    function onScroll() {
-      var y = window.pageYOffset || root.scrollTop;
-      if (header) { header.classList.toggle('scrolled', y > 8); }
-      if (bar) {
-        var max = root.scrollHeight - root.clientHeight;
-        bar.style.setProperty('--p', max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
-      }
-      ticking = false;
-    }
-    window.addEventListener('scroll', function () {
-      if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); }
-    }, { passive: true });
-    window.addEventListener('resize', onScroll);
-    onScroll();
-
     // Hell/Dunkel-Umschalter
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -174,26 +155,6 @@
       });
     });
 
-    // Seitenleiste: ab Desktop-Breite immer offen, auf dem Handy zunächst eingeklappt (Knopf „Menü“)
-    var side = document.querySelector('details[data-sidebar]');
-    if (side && window.matchMedia) {
-      var desk = window.matchMedia('(min-width: 1024px)');
-      var fit = function () { side.open = desk.matches; };
-      fit();
-      if (desk.addEventListener) { desk.addEventListener('change', fit); }
-    }
-
-    // Seitenleiste: ausgeklappte Gruppen merken (nur Komfort; localStorage kann fehlen oder werfen)
-    document.querySelectorAll('details.side-group[data-side-key]').forEach(function (d) {
-      var key = 'side:' + d.getAttribute('data-side-key');
-      try {
-        if (!d.hasAttribute('data-active')) { d.open = window.localStorage.getItem(key) === '1'; }
-      } catch (err) { /* ignorieren */ }
-      d.addEventListener('toggle', function () {
-        try { window.localStorage.setItem(key, d.open ? '1' : '0'); } catch (err) { /* ignorieren */ }
-      });
-    });
-
     // Assistent: Formular mit Schritten (fieldset.wiz-step) -> eine Seite pro Schritt, Prüfung je Schritt, Zusammenfassung.
     // Ohne JavaScript sind alle Schritte sichtbar und das Formular funktioniert unverändert.
     document.querySelectorAll('form[data-wizard]').forEach(function (form) {
@@ -289,43 +250,189 @@
       show(0);
     });
 
-    // Bestätigungsdialog für riskante Formulare (data-confirm)
+    // ---- Mobile Schublade
+    var scrim = document.querySelector('.scrim');
+    var opener = document.querySelector('[data-nav-open]');
+    function drawer(open) {
+      root.classList.toggle('nav-open', open);
+      if (scrim) { scrim.hidden = !open; }
+      if (opener) { opener.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    }
+    if (opener) { opener.addEventListener('click', function () { drawer(true); }); }
+    document.querySelectorAll('[data-nav-close]').forEach(function (b) { b.addEventListener('click', function () { drawer(false); }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && root.classList.contains('nav-open')) { drawer(false); if (opener) { opener.focus(); } }
+    });
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width: 1024px)');
+      if (wide.addEventListener) { wide.addEventListener('change', function () { if (wide.matches) { drawer(false); } }); }
+    }
+
+    // ---- Dialoge (nativ <dialog>; ohne Unterstützung fällt alles auf window.confirm zurück)
+    var canDialog = typeof HTMLDialogElement === 'function';
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) { n.className = cls; }
+      if (text) { n.textContent = text; }
+      return n;
+    }
+    function ask(message, danger, done) {
+      if (!canDialog) { done(window.confirm(message)); return; }
+      var d = el('dialog', 'dlg');
+      d.setAttribute('aria-label', 'Bestätigung');
+      var body = el('div', 'dlg-body');
+      var ic = el('span', 'dlg-icon');
+      var i = el('i', 'bx bx-error');
+      i.setAttribute('aria-hidden', 'true');
+      ic.appendChild(i);
+      body.appendChild(ic);
+      body.appendChild(el('p', 'text-sm leading-relaxed', message));
+      var acts = el('div', 'dlg-actions');
+      var no = el('button', 'btn btn-secondary', 'Abbrechen');
+      no.type = 'button';
+      var yes = el('button', 'btn ' + (danger ? 'btn-danger' : 'btn-primary'), 'Bestätigen');
+      yes.type = 'button';
+      acts.appendChild(no);
+      acts.appendChild(yes);
+      d.appendChild(body);
+      d.appendChild(acts);
+      document.body.appendChild(d);
+      var result = false;
+      yes.addEventListener('click', function () { result = true; d.close(); });
+      no.addEventListener('click', function () { d.close(); });
+      d.addEventListener('close', function () { document.body.removeChild(d); done(result); });
+      d.showModal();
+      no.focus();
+    }
+    var confirmed = null;
     document.addEventListener('submit', function (ev) {
-      var b = ev.submitter && ev.submitter.getAttribute('data-confirm');
-      if (b && !window.confirm(b)) { ev.preventDefault(); }
+      var btn = ev.submitter;
+      var msg = (btn && btn.getAttribute('data-confirm')) || ev.target.getAttribute('data-confirm');
+      if (!msg || confirmed === ev.target) { return; }
+      ev.preventDefault();
+      var form = ev.target;
+      var danger = !btn || !btn.classList.contains('btn-primary');
+      ask(msg, danger, function (ok) {
+        if (!ok) { return; }
+        confirmed = form;
+        if (form.requestSubmit) { form.requestSubmit(btn || undefined); } else { form.submit(); }
+        confirmed = null;
+      });
+    }, true);
+
+    // ---- Doppeltes Absenden verhindern, Ladezustand zeigen
+    document.addEventListener('submit', function (ev) {
+      if (ev.defaultPrevented) { return; }
+      var form = ev.target;
+      if (form.getAttribute('data-busy') === '1') { ev.preventDefault(); return; }
+      form.setAttribute('data-busy', '1');
+      if (ev.submitter && ev.submitter.classList.contains('btn')) { ev.submitter.classList.add('is-loading'); }
+    });
+    window.addEventListener('pageshow', function () {
+      document.querySelectorAll('form[data-busy]').forEach(function (f) { f.removeAttribute('data-busy'); });
+      document.querySelectorAll('.btn.is-loading').forEach(function (b) { b.classList.remove('is-loading'); });
     });
 
-    // Mobile-Navigation
-    var toggle = document.querySelector('.nav-toggle');
-    var panel = document.getElementById('nav-panel');
-    if (toggle && panel) {
-      toggle.addEventListener('click', function () {
-        var open = panel.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        var icon = toggle.querySelector('i');
-        if (icon) { icon.className = open ? 'bx bx-x' : 'bx bx-menu'; }
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && panel.classList.contains('open')) { toggle.click(); toggle.focus(); }
-      });
-    }
+    // ---- Hinweise schließbar; Erfolgsmeldungen blenden nach einigen Sekunden aus
+    document.querySelectorAll('main .alert').forEach(function (a) {
+      var x = el('button', 'alert-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Hinweis schließen');
+      var xi = el('i', 'bx bx-x');
+      xi.setAttribute('aria-hidden', 'true');
+      x.appendChild(xi);
+      x.addEventListener('click', function () { a.hidden = true; });
+      a.appendChild(x);
+      if (a.classList.contains('alert-ok')) { window.setTimeout(function () { a.hidden = true; }, 8000); }
+    });
 
-    // Reveal-on-Scroll mit leichter Staffelung
-    var items = document.querySelectorAll('main .card, main [data-reveal]');
-    if (!('IntersectionObserver' in window)) {
-      items.forEach(function (el) { el.classList.add('in'); });
-      return;
-    }
-    var seen = 0;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.style.setProperty('--d', Math.min(seen++ % 4, 3) * 70 + 'ms');
-          en.target.classList.add('in');
-          io.unobserve(en.target);
+    // ---- Caps-Lock-Hinweis bei Passwortfeldern
+    document.querySelectorAll('input[type="password"], .pw-wrap input').forEach(function (input) {
+      var host = input.parentNode.classList.contains('pw-wrap') ? input.parentNode : input;
+      var hint = null;
+      function set(on) {
+        if (on && !hint) {
+          hint = el('p', 'caps-hint');
+          var ci = el('i', 'bx bx-up-arrow-alt');
+          ci.setAttribute('aria-hidden', 'true');
+          hint.appendChild(ci);
+          hint.appendChild(document.createTextNode(' Feststelltaste ist aktiv'));
+          host.parentNode.insertBefore(hint, host.nextSibling);
+        } else if (!on && hint) { hint.parentNode.removeChild(hint); hint = null; }
+      }
+      input.addEventListener('keydown', function (e) { if (e.getModifierState) { set(e.getModifierState('CapsLock')); } });
+      input.addEventListener('blur', function () { set(false); });
+    });
+
+    // ---- Zahlencodes (TOTP): bei 6 Ziffern automatisch absenden
+    document.querySelectorAll('input[autocomplete="one-time-code"][inputmode="numeric"]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var digits = input.value.replace(/\D/g, '');
+        if (digits.length === 6 && input.form && !input.form.hasAttribute('data-no-autosubmit') && !/^\s*$/.test(digits)) {
+          if (input.form.requestSubmit) { input.form.requestSubmit(); } else { input.form.submit(); }
         }
       });
-    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-    items.forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+    });
+
+    // ---- Ungespeicherte Änderungen (Formulare mit data-dirty-guard)
+    document.querySelectorAll('form[data-dirty-guard]').forEach(function (form) {
+      var dirty = false;
+      form.addEventListener('input', function () { dirty = true; });
+      form.addEventListener('change', function () { dirty = true; });
+      form.addEventListener('submit', function () { dirty = false; });
+      window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    });
+
+    // ---- Schnellsuche (Strg/Cmd+K oder "/"): springt zu Seiten aus der Seitenleiste
+    var links = Array.prototype.slice.call(document.querySelectorAll('.sidebar .side-link')).map(function (a) {
+      return { href: a.getAttribute('href'), label: a.textContent.trim(), icon: (a.querySelector('i') || {}).className || 'bx bx-link' };
+    });
+    if (links.length && canDialog) {
+      var pal = el('dialog', 'dlg palette');
+      pal.setAttribute('aria-label', 'Schnellsuche');
+      var q = el('input', 'palette-input');
+      q.type = 'search';
+      q.placeholder = 'Seite suchen …';
+      q.setAttribute('aria-label', 'Seite suchen');
+      var list = el('div', 'palette-list');
+      list.setAttribute('role', 'listbox');
+      pal.appendChild(q);
+      pal.appendChild(list);
+      document.body.appendChild(pal);
+      var cur = 0;
+      var shown = [];
+      var render = function () {
+        var t = q.value.trim().toLowerCase();
+        shown = links.filter(function (l) { return t === '' || l.label.toLowerCase().indexOf(t) !== -1; });
+        cur = Math.min(cur, Math.max(0, shown.length - 1));
+        while (list.firstChild) { list.removeChild(list.firstChild); }
+        if (!shown.length) { list.appendChild(el('p', 'p-3 text-sm text-slate-500', 'Keine Treffer')); }
+        shown.forEach(function (l, n) {
+          var a = el('a', 'palette-item' + (n === cur ? ' on' : ''));
+          a.href = l.href;
+          a.setAttribute('role', 'option');
+          var ico = el('i', l.icon);
+          ico.setAttribute('aria-hidden', 'true');
+          a.appendChild(ico);
+          a.appendChild(document.createTextNode(l.label));
+          list.appendChild(a);
+        });
+      };
+      var openPal = function () { q.value = ''; cur = 0; render(); pal.showModal(); q.focus(); };
+      q.addEventListener('input', function () { cur = 0; render(); });
+      q.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); cur = Math.min(cur + 1, shown.length - 1); render(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cur = Math.max(cur - 1, 0); render(); }
+        else if (e.key === 'Enter' && shown[cur]) { e.preventDefault(); window.location.href = shown[cur].href; }
+      });
+      pal.addEventListener('click', function (e) { if (e.target === pal) { pal.close(); } });
+      document.querySelectorAll('[data-palette-open]').forEach(function (b) { b.addEventListener('click', openPal); });
+      document.addEventListener('keydown', function (e) {
+        var tag = (e.target.tagName || '').toLowerCase();
+        var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!pal.open) { openPal(); } }
+        else if (e.key === '/' && !typing && !pal.open) { e.preventDefault(); openPal(); }
+      });
+    }
   });
 })();

@@ -5,11 +5,11 @@ VylarisAuth holt neue Versionen aus den **Releases** Ihres GitHub-Repositorys. C
 ## Einrichtung
 
 1. **Repository anlegen** (öffentlich oder privat). Der Inhalt von `vylarisauth/` liegt im **Wurzelverzeichnis** des Repositorys (`src/`, `templates/`, `public/`, `VERSION` … direkt oben). Die mitgelieferten `.gitignore` (hält `config/config.php`, `var/`, `node_modules/` aus dem Repository) und `.gitattributes` (lässt `tests/` aus dem Release-Archiv weg) gehören mit hinein. Den fertig gebauten CSS-Stand (`public/assets/app.css`) einchecken – auf dem Server wird nichts gebaut.
-2. **Konfiguration** – Standard ist das Repository `VylarisGroup/vylaris-auth`: fehlt der Block `update` in der Konfiguration (bestehende Installationen), wird es automatisch verwendet; ein anderes Repository oder `''` (aus) tragen Sie wie folgt ein. Bei der Installation im `setup.php` (Abschnitt „Automatische Updates“) oder später in `config/config.php`:
+2. **Konfiguration** – Standard ist das Repository `lfausch/vylaris-auth`: fehlt der Block `update` in der Konfiguration (bestehende Installationen), wird es automatisch verwendet; ein anderes Repository oder `''` (aus) tragen Sie wie folgt ein. Bei der Installation im `setup.php` (Abschnitt „Automatische Updates“) oder später in `config/config.php`:
 
 ```php
 'update' => [
-    'repo'        => 'VylarisGroup/vylaris-auth',   // leer ('') = Updates aus
+    'repo'        => 'lfausch/vylaris-auth',   // leer ('') = Updates aus
     'token'       => '',                // nur bei privatem Repository
     'check_hours' => 12,
 ],
@@ -68,3 +68,5 @@ Ein Update ersetzt Programmcode auf Ihrem Server. Der Updater vertraut daher dem
 ## Änderungsprotokoll (CHANGELOG.md)
 
 Jedes Release bringt eine `CHANGELOG.md` im Projektstamm mit (Format: `## 1.6.0 – 2026-10-16`, darunter Stichpunkte mit `- `). Nach einem Update sieht jeder Administrator beim ersten Aufruf des Admin-Bereichs die Neuerungen aller Versionen seit seinem letzten Stand und bestätigt sie mit „Verstanden“; ein Administrator, der noch nie etwas bestätigt hat, sieht nur den Eintrag der installierten Version. Pro Release also **vor dem Tag** einen Abschnitt oben in `CHANGELOG.md` ergänzen (Migration `005_changelog` legt die Merk-Tabelle an).
+
+> Hinweis: Das GitHub-Konto hieß früher `VylarisGroup`. Steht in der `config/config.php` noch `VylarisGroup/vylaris-auth`, wird automatisch `lfausch/vylaris-auth` verwendet – eine Anpassung ist nicht nötig.

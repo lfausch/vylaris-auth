@@ -29,7 +29,7 @@ try {
     switch ($cmd) {
         case 'status':
             $say('Installiert: ' . $u->currentVersion());
-            $say('Quelle: ' . ($u->configured() ? 'GitHub ' . (string) $app->config->get('update.repo') : 'nicht eingerichtet'));
+            $say('Quelle: ' . ($u->configured() ? 'GitHub ' . \Vylaris\Update\GithubSource::canonical((string) $app->config->get('update.repo')) : 'nicht eingerichtet'));
             $a = $u->updateAvailable();
             $say($a ? 'Verfügbar: ' . $a['version'] : 'Keine neuere Version bekannt (letzte Prüfung zählt; "check" ausführen).');
             if ($u->locked() || $u->pending()) {

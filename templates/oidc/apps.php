@@ -8,7 +8,7 @@
       <form method="post" action="/account/apps/revoke">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <input type="hidden" name="client" value="<?= (int) $a['id'] ?>">
-        <button class="link-danger" type="submit">Zugriff entziehen</button>
+        <button class="link-danger" type="submit" data-confirm="Der Anwendung den Zugriff auf Ihr Konto entziehen?">Zugriff entziehen</button>
       </form>
     </li>
     <?php endforeach; ?>

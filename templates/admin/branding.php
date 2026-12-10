@@ -3,11 +3,11 @@ $cur = '/admin/branding'; require __DIR__ . '/_nav.php';
 $presetOrHex = static fn (string $val): bool => (bool) preg_match('/^#[0-9a-f]{6}$/', $val);
 $labels = ['sharp' => 'Eckig', 'normal' => 'Normal', 'round' => 'Rund', 'modern' => 'Modern (Inter, falls installiert)', 'system' => 'System', 'serif' => 'Serif', 'mono' => 'Monospace'];
 ?>
-<form method="post" action="/admin/branding" enctype="multipart/form-data" class="grid gap-6" autocomplete="off">
+<form method="post" action="/admin/branding" enctype="multipart/form-data" class="grid gap-5" autocomplete="off" data-dirty-guard>
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
 
   <section class="card">
-    <h1 class="text-xl font-semibold">Branding</h1>
+    <h1>Branding</h1>
     <p class="mt-1 text-sm text-slate-500">Name, Logo, Farben, Texte und Theme dieser Installation. Platzhalter: <code>{app}</code> (Name) und <code>{org}</code> (Organisation).</p>
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
       <label class="text-sm">Name der Anwendung<input class="input w-full" name="name" maxlength="60" required value="<?= $e($v['name']) ?>"></label>
@@ -105,7 +105,8 @@ $labels = ['sharp' => 'Eckig', 'normal' => 'Normal', 'round' => 'Rund', 'modern'
     <textarea class="input mt-3 w-full font-mono text-xs" name="custom_css" rows="8" maxlength="20000" spellcheck="false"><?= $e($v['custom_css']) ?></textarea>
   </section>
 
-  <div class="flex flex-wrap gap-3">
+  <div class="savebar !mx-0 !mt-2 rounded-xl border">
+    <span class="text-sm text-slate-500">Änderungen gelten nach dem Speichern für alle Seiten.</span>
     <button class="btn btn-primary" type="submit"><i class="bx bx-save"></i> Speichern</button>
   </div>
 </form>

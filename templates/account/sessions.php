@@ -3,7 +3,7 @@
     <h1 class="text-xl font-semibold"><i class="bx bx-devices"></i> Angemeldete Geräte</h1>
     <form method="post" action="/account/sessions/revoke-all">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-      <button class="btn btn-outline-danger btn-sm py-1.5" type="submit">Alle anderen abmelden</button>
+      <button class="btn btn-outline-danger btn-sm py-1.5" type="submit" data-confirm="Auf allen anderen Geräten abmelden?">Alle anderen abmelden</button>
     </form>
   </div>
   <?php if (!empty($flash)): ?><p class="alert alert-ok mt-3" role="status"><?= $e($flash) ?></p><?php endif; ?>
@@ -18,7 +18,7 @@
       <form method="post" action="/account/sessions/revoke">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <input type="hidden" name="session" value="<?= $e($s['id']) ?>">
-        <button class="link-danger" type="submit">Beenden</button>
+        <button class="link-danger" type="submit" data-confirm="Diese Sitzung beenden?">Beenden</button>
       </form>
       <?php endif; ?>
     </li>

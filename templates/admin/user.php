@@ -16,10 +16,10 @@
     <?php if ($u['status'] === 'locked'): ?>
     <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="unlock"><button class="btn btn-primary" type="submit">Entsperren</button></form>
     <?php else: ?>
-    <form method="post" action="<?= $e($act) ?>" class="flex gap-2"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="lock"><input class="input w-full" name="reason" placeholder="Grund" maxlength="200" required><button class="btn btn-danger" type="submit">Sperren</button></form>
+    <form method="post" action="<?= $e($act) ?>" class="flex gap-2"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="lock"><input class="input w-full" name="reason" placeholder="Grund" maxlength="200" required><button class="btn btn-danger" type="submit" data-confirm="Dieses Konto sperren? Aktive Sitzungen werden beendet.">Sperren</button></form>
     <?php endif; ?>
-    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="revoke_sessions"><button class="btn btn-secondary" type="submit">Alle Sitzungen beenden</button></form>
-    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="reset_mfa"><button class="btn btn-secondary" type="submit">MFA zurücksetzen</button></form>
+    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="revoke_sessions"><button class="btn btn-secondary" type="submit" data-confirm="Alle Sitzungen dieses Benutzers beenden?">Alle Sitzungen beenden</button></form>
+    <form method="post" action="<?= $e($act) ?>"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="reset_mfa"><button class="btn btn-secondary" type="submit" data-confirm="Zwei-Faktor-Schutz dieses Benutzers zurücksetzen? Der Benutzer erhält eine Hinweis-Mail.">MFA zurücksetzen</button></form>
   </div>
   <h3 class="mt-5 text-sm font-semibold">Globale Rollen</h3>
   <div class="mt-2 flex flex-wrap gap-2">

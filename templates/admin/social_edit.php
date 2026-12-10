@@ -35,6 +35,6 @@
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <input type="hidden" name="action" value="delete">
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" value="1" required> Anbieter samt <?= (int) $identities ?> Verknüpfung(en) endgültig löschen</label>
-    <button class="btn btn-outline-danger btn-sm" type="submit">Löschen</button>
+    <button class="btn btn-outline-danger btn-sm" type="submit" data-confirm="Diesen Social-Login-Anbieter löschen? Verknüpfte Anmeldungen funktionieren dann nicht mehr.">Löschen</button>
   </form>
 </section>

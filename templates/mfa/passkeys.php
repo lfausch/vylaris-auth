@@ -12,7 +12,7 @@
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
         <input class="input input-sm w-32 rounded" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
-        <button class="link-danger" type="submit">Entfernen</button>
+        <button class="link-danger" type="submit" data-confirm="Diesen Passkey entfernen?">Entfernen</button>
       </form>
     </li>
     <?php endforeach; ?>

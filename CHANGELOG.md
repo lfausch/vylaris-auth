@@ -3,6 +3,15 @@
 Format: `## Version – Datum`, darunter Stichpunkte mit `- `. Neueste Version zuerst.
 Die Einträge bis zur installierten Version werden jedem Administrator einmal im Admin-Bereich angezeigt.
 
+## 3.0.0 – 2026-12-10
+- Neu: **Überarbeitete Benutzeroberfläche** mit Fokus auf Bedienbarkeit: ruhiges, flaches Design, feste Seitenleiste mit Abschnitten, Umschalter Konto/Administration, Benutzerkarte mit Abmelden und Hell/Dunkel-Umschalter. Auf dem Handy öffnet sich die Navigation als Schublade.
+- Neu: **Schnellsuche** (Strg/Cmd+K oder `/`) springt zu jeder Seite der Seitenleiste; Sprunglink „Zum Inhalt“ für Tastaturnutzer.
+- Neu: **Bestätigungsdialoge** statt Browser-Popups, jetzt auch bei Sperren, MFA zurücksetzen, Sitzungen beenden, Schlüssel rotieren, Zugriff entziehen, Trennen und Entfernen.
+- Neu: Admin-Übersicht mit anklickbaren Kennzahlen (führen zur gefilterten Liste) und „Erste Schritte“; Konto-Übersicht mit Sicherheitsstatus; Statusabzeichen und Leerzustände in der Benutzerliste.
+- Neu: Komfort in Formularen: Ladezustand und Schutz vor doppeltem Absenden, Hinweis bei aktiver Feststelltaste, automatisches Absenden bei 6-stelligen Codes, schließbare Meldungen, Warnung vor ungespeicherten Änderungen im Branding.
+- Geändert: Hintergrundeffekte, Scroll-Fortschritt, Einblend-Animationen und Klick-Animationen auf Buttons entfernt. Die Branding-Option „Hintergrund“ hat keine Wirkung mehr.
+- Geändert: Die Update-Quelle ist jetzt `lfausch/vylaris-auth` (GitHub-Benutzername geändert). Eine alte Konfiguration mit `VylarisGroup/vylaris-auth` wird automatisch umgeleitet.
+
 ## 2.1.0 – 2026-11-29
 - Neu: **CSV-Export** der Benutzerliste (respektiert Suche, Filter und Sortierung) und des Audit-Logs (respektiert den Ereignis-/Benutzerfilter) – Excel-tauglich (UTF-8, Semikolon), mit Schutz vor Formel-Injection. Jeder Export steht im Audit-Log (`admin.export_users`, `admin.export_audit`).
 - Neu: **Benutzerliste** mit Statusfilter (aktiv, gesperrt, unverifiziert, inaktiv seit 90 Tagen), Sortierung (neueste, letzte Anmeldung, Name, E-Mail, Erstellt) und einer Spalte „Letzte Anmeldung“.

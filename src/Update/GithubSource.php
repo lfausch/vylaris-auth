@@ -11,7 +11,17 @@ namespace Vylaris\Update;
 final class GithubSource implements UpdateSource
 {
     /** Standard-Repository für Updates, solange update.repo in config/config.php nicht gesetzt ist ('' dort = Updates aus). */
-    public const DEFAULT_REPO = 'VylarisGroup/vylaris-auth';
+    public const DEFAULT_REPO = 'lfausch/vylaris-auth';
+
+    /** Frühere Namen des Standard-Repositorys (GitHub-Konto wurde von VylarisGroup auf lfausch umbenannt). */
+    private const RENAMED = ['vylarisgroup/vylaris-auth' => self::DEFAULT_REPO];
+
+    /** Übernimmt umbenannte Repositories automatisch, damit bestehende Installationen ohne Konfigurationsänderung weiter aktualisieren. */
+    public static function canonical(string $repo): string
+    {
+        $repo = trim($repo);
+        return self::RENAMED[strtolower($repo)] ?? $repo;
+    }
 
     private const HOSTS = ['api.github.com', 'codeload.github.com', 'github.com', 'objects.githubusercontent.com'];
     private const MAX_REDIRECTS = 4;
