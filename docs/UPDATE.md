@@ -70,3 +70,8 @@ Ein Update ersetzt Programmcode auf Ihrem Server. Der Updater vertraut daher dem
 Jedes Release bringt eine `CHANGELOG.md` im Projektstamm mit (Format: `## 1.6.0 – 2026-10-16`, darunter Stichpunkte mit `- `). Nach einem Update sieht jeder Administrator beim ersten Aufruf des Admin-Bereichs die Neuerungen aller Versionen seit seinem letzten Stand und bestätigt sie mit „Verstanden“; ein Administrator, der noch nie etwas bestätigt hat, sieht nur den Eintrag der installierten Version. Pro Release also **vor dem Tag** einen Abschnitt oben in `CHANGELOG.md` ergänzen (Migration `005_changelog` legt die Merk-Tabelle an).
 
 > Hinweis: Das GitHub-Konto hieß früher `VylarisGroup`. Steht in der `config/config.php` noch `VylarisGroup/vylaris-auth`, wird automatisch `lfausch/vylaris-auth` verwendet – eine Anpassung ist nicht nötig.
+
+## Release erstellen
+
+1. `VERSION` erhöhen (`x.y.z`, ohne „v“) und in `CHANGELOG.md` einen Eintrag `## x.y.z – Datum` ergänzen.
+2. Auf `main` pushen. Der Workflow `.github/workflows/release.yml` führt die Tests aus, legt den Tag `x.y.z` an und veröffentlicht das Release mit den Notizen aus dem Changelog als „Latest“. Der Updater erkennt es danach automatisch.
