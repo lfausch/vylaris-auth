@@ -86,8 +86,25 @@ final class AccountController extends BaseController
         }
         return $this->render('account/sessions', [
             'sessions' => $this->app->sessions->listForUser((int) $user['id'], $this->app->session()->idHash()),
+            'logins' => $this->loginHistory((int) $user['id']),
             'flash' => $this->app->session()->flash('ok'),
         ]);
+    }
+
+    /** Letzte Anmeldungen mit Gerät; "neu" = Gerät (User-Agent) kam davor nicht vor. */
+    private function loginHistory(int $userId): array
+    {
+        $rows = $this->app->audit->recent(30, 'auth.login', $userId);
+        $seen = [];
+        $out = [];
+        foreach (array_reverse($rows) as $r) {
+            $ua = (string) ($r['user_agent'] ?? '');
+            $r['device'] = \Vylaris\Service\SessionService::describeAgent($ua);
+            $r['new'] = $seen !== [] && !isset($seen[$ua]);
+            $seen[$ua] = true;
+            $out[] = $r;
+        }
+        return array_slice(array_reverse($out), 0, 10);
     }
 
     private function revoke(Request $q): Response

@@ -22,10 +22,21 @@ final class AuthController extends BaseController
         $r->post('/register', fn (Request $q) => $this->register($q));
         $r->get('/verify-email', fn (Request $q) => $this->verifyEmail($q));
         $r->post('/verify-email/resend', fn (Request $q) => $this->resend($q));
+        $r->get('/lang/{code}', fn (Request $q, array $p) => $this->setLang($q, (string) $p['code']));
         $r->get('/password/forgot', fn (Request $q) => $this->render('auth/forgot'));
         $r->post('/password/forgot', fn (Request $q) => $this->forgot($q));
         $r->get('/password/reset', fn (Request $q) => $this->resetForm($q));
         $r->post('/password/reset', fn (Request $q) => $this->reset($q));
+    }
+
+    /** Sprache wählen (Cookie), danach zurück auf eine lokale Seite. */
+    private function setLang(Request $q, string $code): Response
+    {
+        $res = $this->redirect(Redirect::safeLocal($q->str('next') ?: null, '/'));
+        if (isset(\Vylaris\Core\I18n::LANGS[$code])) {
+            $res = $res->header('Set-Cookie', 'vlang=' . $code . '; Path=/; Max-Age=31536000; SameSite=Lax' . ($q->isSecure() ? '; Secure' : ''));
+        }
+        return $res;
     }
 
     private function loginForm(Request $q): Response

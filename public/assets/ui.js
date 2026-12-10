@@ -146,6 +146,35 @@
       meter.appendChild(bar);
       meter.appendChild(text);
       host.parentNode.insertBefore(meter, host.nextSibling);
+      var rules = [
+        ['Mindestens 12 Zeichen', function (v) { return v.length >= 12; }],
+        ['Groß- und Kleinbuchstaben', function (v) { return /[a-zäöü]/.test(v) && /[A-ZÄÖÜ]/.test(v); }],
+        ['Eine Ziffer', function (v) { return /[0-9]/.test(v); }],
+        ['Ein Sonderzeichen oder Leerzeichen', function (v) { return /[^A-Za-z0-9äöüÄÖÜ]/.test(v); }],
+        ['Keine einfachen Muster oder Wiederholungen', function (v) { var l = v.toLowerCase(); return v.length > 0 && !COMMON.some(function (c) { return l.indexOf(c) !== -1; }) && !/(.)\1{3,}/.test(v); }]
+      ];
+      var list = document.createElement('ul');
+      list.className = 'pw-rules';
+      list.hidden = true;
+      var items = rules.map(function (r) {
+        var li = document.createElement('li');
+        var ic = document.createElement('i');
+        ic.className = 'bx bx-circle';
+        ic.setAttribute('aria-hidden', 'true');
+        li.appendChild(ic);
+        li.appendChild(document.createTextNode(r[0]));
+        list.appendChild(li);
+        return { li: li, ic: ic, test: r[1] };
+      });
+      meter.parentNode.insertBefore(list, meter.nextSibling);
+      input.addEventListener('input', function () {
+        list.hidden = input.value === '';
+        items.forEach(function (it) {
+          var ok = it.test(input.value);
+          it.li.classList.toggle('ok', ok);
+          it.ic.className = ok ? 'bx bxs-check-circle' : 'bx bx-circle';
+        });
+      });
       input.addEventListener('input', function () {
         var r = strength(input.value);
         meter.hidden = r.s < 0;
@@ -333,18 +362,99 @@
       document.querySelectorAll('.btn.is-loading').forEach(function (b) { b.classList.remove('is-loading'); });
     });
 
-    // ---- Hinweise schließbar; Erfolgsmeldungen blenden nach einigen Sekunden aus
+    // ---- Hinweise: Erfolgsmeldungen als Toast, alle Hinweise schließbar (data-keep = dauerhaft, data-dismiss-key = Schließen merken)
+    var toasts = null;
+    function remember(key) { try { window.localStorage.setItem('dismiss:' + key, '1'); } catch (err) { /* ignorieren */ } }
+    function dismissed(key) { try { return window.localStorage.getItem('dismiss:' + key) === '1'; } catch (err) { return false; } }
     document.querySelectorAll('main .alert').forEach(function (a) {
+      var key = a.getAttribute('data-dismiss-key');
+      if (key && dismissed(key)) { a.hidden = true; return; }
       var x = el('button', 'alert-x');
       x.type = 'button';
       x.setAttribute('aria-label', 'Hinweis schließen');
       var xi = el('i', 'bx bx-x');
       xi.setAttribute('aria-hidden', 'true');
       x.appendChild(xi);
-      x.addEventListener('click', function () { a.hidden = true; });
+      x.addEventListener('click', function () { a.hidden = true; if (key) { remember(key); } });
       a.appendChild(x);
-      if (a.classList.contains('alert-ok')) { window.setTimeout(function () { a.hidden = true; }, 8000); }
+      if (a.classList.contains('alert-ok') && !a.hasAttribute('data-keep') && a.getAttribute('role') === 'status') {
+        if (!toasts) {
+          toasts = el('div', 'toasts');
+          toasts.setAttribute('aria-live', 'polite');
+          document.body.appendChild(toasts);
+        }
+        a.classList.add('toast');
+        toasts.appendChild(a);
+        window.setTimeout(function () { a.hidden = true; }, 7000);
+      }
     });
+
+    // ---- Zeitstempel in Ortszeit (<time class="ts" datetime="…Z">; ohne JS bleibt die UTC-Angabe stehen)
+    var fmt = null;
+    try { fmt = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'de-CH', { dateStyle: 'medium', timeStyle: 'short' }); } catch (err) { fmt = null; }
+    if (fmt) {
+      document.querySelectorAll('time.ts[datetime]').forEach(function (t) {
+        var d = new Date(t.getAttribute('datetime'));
+        if (!isNaN(d.getTime())) { t.textContent = fmt.format(d); }
+      });
+    }
+
+    // ---- Sammelauswahl in Tabellen (form[data-bulk])
+    document.querySelectorAll('form[data-bulk]').forEach(function (form) {
+      var rows = function () { return Array.prototype.slice.call(form.querySelectorAll('[data-select-row]')); };
+      var all = form.querySelector('[data-select-all]');
+      var count = form.querySelector('[data-bulk-count]');
+      var go = form.querySelector('[data-bulk-submit]');
+      function refresh() {
+        var n = rows().filter(function (c) { return c.checked; }).length;
+        if (count) { count.textContent = String(n); }
+        if (go) { go.disabled = n === 0; }
+        if (all) { all.checked = n > 0 && n === rows().length; all.indeterminate = n > 0 && n < rows().length; }
+      }
+      if (all) { all.addEventListener('change', function () { rows().forEach(function (c) { c.checked = all.checked; }); refresh(); }); }
+      form.addEventListener('change', function (e) { if (e.target.hasAttribute('data-select-row')) { refresh(); } });
+      refresh();
+    });
+
+    // ---- Tabellen als Karten (Mobil): Beschriftung aus der Kopfzeile
+    document.querySelectorAll('.table-wrap table').forEach(function (t) {
+      var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      t.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) { if (!td.hasAttribute('data-label')) { td.setAttribute('data-label', heads[i] || ''); } });
+      });
+    });
+
+    // ---- Branding-Live-Vorschau
+    var pv = document.querySelector('[data-brand-preview]');
+    if (pv) {
+      var data = {};
+      try { data = JSON.parse(pv.getAttribute('data-preview') || '{}'); } catch (err) { data = {}; }
+      var form = pv.closest('form');
+      var field = function (n) { return form ? form.elements[n] : null; };
+      var val = function (n) { var f = field(n); return f ? f.value : ''; };
+      var setText = function (sel, t) { var n = pv.querySelector(sel); if (n) { n.textContent = t; } };
+      var update = function () {
+        setText('[data-pv-name]', val('name'));
+        setText('[data-pv-title]', val('login_title').replace('{app}', val('name')).replace('{org}', val('org')));
+        setText('[data-pv-sub]', val('login_subtitle').replace('{app}', val('name')).replace('{org}', val('org')));
+        setText('[data-pv-footer]', val('footer').replace('{app}', val('name')).replace('{org}', val('org')));
+        var hex = val('primary_hex');
+        var brand = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : (/^#[0-9a-fA-F]{6}$/.test(val('primary')) ? val('primary') : ((data.brands || {})[val('primary')] || '#4f46e5'));
+        pv.style.setProperty('--pv-brand', brand);
+        var r = (data.radii || {})[val('radius')];
+        if (r) { pv.style.setProperty('--pv-r', r[1]); }
+        var f = (data.fonts || {})[val('font')];
+        if (f) { pv.style.setProperty('--pv-font', f); }
+      };
+      var mode = function (m) {
+        pv.setAttribute('data-mode', m);
+        document.querySelectorAll('[data-pv-theme]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pv-theme') === m ? 'true' : 'false'); });
+      };
+      document.querySelectorAll('[data-pv-theme]').forEach(function (b) { b.addEventListener('click', function () { mode(b.getAttribute('data-pv-theme')); }); });
+      if (form) { form.addEventListener('input', update); form.addEventListener('change', update); }
+      mode(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+      update();
+    }
 
     // ---- Caps-Lock-Hinweis bei Passwortfeldern
     document.querySelectorAll('input[type="password"], .pw-wrap input').forEach(function (input) {
@@ -434,5 +544,54 @@
         else if (e.key === '/' && !typing && !pal.open) { e.preventDefault(); openPal(); }
       });
     }
+
+    // ---- Tastaturkürzel (? zeigt die Übersicht; "g" dann Buchstabe springt zu Bereichen)
+    var navLinks = {};
+    document.querySelectorAll('.sidebar .side-link').forEach(function (a) { navLinks[a.getAttribute('href')] = a.getAttribute('href'); });
+    var gmap = { h: ['/admin', '/account'], u: ['/admin/users'], a: ['/admin/audit'], b: ['/admin/branding'], s: ['/account/sessions', '/admin/social'], p: ['/account/privacy'], k: ['/account/mfa/passkeys', '/admin/keys'], y: ['/admin/health'] };
+    var gWait = false;
+    var help = null;
+    function showHelp() {
+      if (!canDialog) { return; }
+      if (!help) {
+        help = el('dialog', 'dlg');
+        help.setAttribute('aria-label', 'Tastaturkürzel');
+        var head = el('div', 'flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-slate-800');
+        head.appendChild(el('h2', 'text-base font-semibold', 'Tastaturkürzel'));
+        var close = el('button', 'icon-btn');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Schließen');
+        var ci = el('i', 'bx bx-x');
+        close.appendChild(ci);
+        close.addEventListener('click', function () { help.close(); });
+        head.appendChild(close);
+        help.appendChild(head);
+        var rows = [['Strg/Cmd + K oder /', 'Schnellsuche'], ['?', 'Diese Übersicht'], ['g dann h', 'Zur Übersicht'], ['g dann u', 'Benutzer (Admin)'], ['g dann a', 'Audit-Log (Admin)'], ['g dann b', 'Branding (Admin)'], ['g dann y', 'Systemstatus (Admin)'], ['g dann s', 'Sitzungen bzw. Social Login'], ['g dann k', 'Passkeys bzw. Schlüssel'], ['g dann p', 'Datenschutz'], ['Esc', 'Dialog oder Menü schließen']];
+        var list = el('div', 'keys-list');
+        rows.forEach(function (r) {
+          var row = el('div');
+          row.appendChild(el('span', '', r[1]));
+          row.appendChild(el('kbd', '', r[0]));
+          list.appendChild(row);
+        });
+        help.appendChild(list);
+        help.addEventListener('click', function (e) { if (e.target === help) { help.close(); } });
+        document.body.appendChild(help);
+      }
+      if (!help.open) { help.showModal(); }
+    }
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) { return; }
+      if (document.querySelector('dialog[open]')) { return; }
+      if (gWait) {
+        gWait = false;
+        var cands = gmap[e.key.toLowerCase()] || [];
+        for (var i = 0; i < cands.length; i++) { if (navLinks[cands[i]]) { e.preventDefault(); window.location.href = cands[i]; return; } }
+        return;
+      }
+      if (e.key === '?') { e.preventDefault(); showHelp(); }
+      else if (e.key === 'g') { gWait = true; window.setTimeout(function () { gWait = false; }, 1200); }
+    });
   });
 })();

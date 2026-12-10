@@ -231,3 +231,47 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+@layer components {
+  /* Toasts (ui.js verschiebt Erfolgsmeldungen hierher) */
+  .toasts { @apply fixed bottom-4 right-4 z-[60] grid w-[min(24rem,calc(100vw-2rem))] gap-2; }
+  .toast { @apply shadow-lg; }
+
+  /* Passwortregeln */
+  .pw-rules { @apply mt-1 grid gap-0.5 text-xs text-slate-500 dark:text-slate-400; }
+  .pw-rules li { @apply flex items-center gap-1.5; }
+  .pw-rules li.ok { @apply text-emerald-700 dark:text-emerald-400; }
+
+  /* Tastaturkürzel */
+  kbd { @apply rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200; }
+  .keys-list { @apply grid gap-2 p-5 text-sm; }
+  .keys-list > div { @apply flex items-center justify-between gap-4; }
+
+  /* Branding-Vorschau: eigene Variablen, damit Hell/Dunkel unabhängig vom Theme der Seite gezeigt werden kann */
+  .pv { --pv-bg: #f8fafc; --pv-card: #fff; --pv-fg: #0f172a; --pv-mut: #64748b; --pv-bd: #e2e8f0; --pv-brand: #4f46e5; --pv-r: .75rem; --pv-font: inherit;
+        font-family: var(--pv-font); background: var(--pv-bg); color: var(--pv-fg); border: 1px solid var(--pv-bd); border-radius: var(--pv-r); overflow: hidden; }
+  .pv[data-mode='dark'] { --pv-bg: #020617; --pv-card: #0f172a; --pv-fg: #f1f5f9; --pv-mut: #94a3b8; --pv-bd: #1e293b; }
+  .pv-bar { @apply flex items-center gap-2 px-4 py-3 text-sm; }
+  .pv-mark { @apply grid h-7 w-7 place-items-center text-base text-white; background: var(--pv-brand); border-radius: calc(var(--pv-r) * .7); }
+  .pv-body { @apply px-4 pb-4; }
+  .pv-card { @apply mx-auto max-w-xs p-4 text-center; background: var(--pv-card); border: 1px solid var(--pv-bd); border-radius: var(--pv-r); }
+  .pv-card h3 { @apply text-base font-semibold; }
+  .pv-card p { @apply mt-0.5 text-xs; color: var(--pv-mut); }
+  .pv-input { @apply mt-3 px-3 py-2 text-left text-xs; border: 1px solid var(--pv-bd); border-radius: calc(var(--pv-r) * .7); color: var(--pv-mut); }
+  .pv-btn { @apply mt-2 px-3 py-2 text-xs font-semibold text-white; background: var(--pv-brand); border-radius: calc(var(--pv-r) * .7); }
+  .pv-link { @apply mt-2 text-xs font-medium; color: var(--pv-brand); }
+  .pv-foot { @apply px-4 pb-3 text-center text-[11px]; color: var(--pv-mut); }
+  [data-pv-theme][aria-pressed='true'] { @apply bg-white shadow-sm dark:bg-slate-700; }
+}
+
+/* Tabellen als Karten auf schmalen Bildschirmen (ui.js ergänzt data-label aus der Kopfzeile) */
+@media (max-width: 639px) {
+  .table-wrap { overflow-x: visible; }
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-wrap tr { @apply mb-2 rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800; }
+  .table-wrap td { @apply flex items-baseline justify-between gap-3 border-0 py-1 text-right; }
+  .table-wrap td::before { content: attr(data-label); @apply shrink-0 text-left text-xs font-medium text-slate-500 dark:text-slate-400; }
+  .table-wrap td[data-label='']::before { display: none; }
+  .table-wrap tbody { @apply divide-y-0; }
+}

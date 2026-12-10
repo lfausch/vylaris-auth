@@ -48,12 +48,20 @@ return [
         'require_email_verification' => true,
         'admin_requires_mfa'         => true,  // Admin-Bereich nur mit MFA-Anmeldung
         'social_skips_mfa'           => true,  // Social Login überspringt TOTP/Passkey (Admin-Bereich verlangt weiterhin MFA); false = zweiter Faktor auch nach Social Login
+        'notify_new_device'          => true,  // Hinweis-Mail bei Anmeldung von einem bisher unbekannten Gerät
         'notify_changes'            => true,  // Hinweis-Mail bei Passwort-/2FA-Änderungen (Passwort geändert/zurückgesetzt, Authenticator entfernt, 2FA durch Admin zurückgesetzt)
         'magic_link_enabled'         => true,  // Anmeldung per E-Mail-Link (zweiter Faktor bleibt Pflicht, falls eingerichtet)
         'magic_link_ttl'             => 900,   // Gültigkeit des Links in Sekunden (120–3600)
         'magic_link_same_browser'    => false, // true: Link nur im anfragenden Browser einlösbar (strenger, aber unbequemer)
         'audit_retention_days'       => 365,   // Aufbewahrung Audit-Log (min. 30)
         'trusted_proxies'            => [],   // z. B. ['203.0.113.10'], sonst leer
+    ],
+
+    // Webhook für Sicherheitsereignisse (optional). Nur https; Signatur im Header X-Vylaris-Signature (HMAC-SHA256 über den Body).
+    'webhooks' => [
+        'url'    => '',          // z. B. 'https://hooks.example.org/vylarisauth'
+        'secret' => '',
+        // 'events' => ['admin.', 'mfa.totp_disabled', 'auth.new_device'],  // Präfix mit Punkt am Ende oder genauer Name
     ],
 
     // Oberfläche

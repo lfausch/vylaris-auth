@@ -6,7 +6,7 @@ if ($section === 'admin') {
         ['/admin', 'bx-home', 'Übersicht'],
         ['Verwaltung', 'bx-group', [['/admin/users', 'bx-user', 'Benutzer'], ['/admin/apps', 'bx-grid-alt', 'Anwendungen'], ['/admin/social', 'bx-log-in-circle', 'Social Login']]],
         ['Sicherheit', 'bx-shield-quarter', [['/admin/audit', 'bx-list-check', 'Audit-Log'], ['/admin/keys', 'bx-key', 'Schlüssel']]],
-        ['System', 'bx-cog', [['/admin/branding', 'bx-palette', 'Branding'], ['/admin/update', 'bx-cloud-download', 'Update']]],
+        ['System', 'bx-cog', [['/admin/branding', 'bx-palette', 'Branding'], ['/admin/update', 'bx-cloud-download', 'Update'], ['/admin/health', 'bx-pulse', 'Systemstatus']]],
         ['Assistenten', 'bx-rocket', [['/admin/apps/new', 'bx-plus-circle', 'Neue Anwendung'], ['/admin/users/new', 'bx-user-plus', 'Neuer Benutzer'], ['/admin/social/new', 'bx-link', 'Neuer Social-Anbieter']]],
     ];
 } else {
@@ -36,7 +36,7 @@ $other = $section === 'admin' ? ['/account', 'Konto'] : (!empty($isAdmin) ? ['/a
 $name = (string) ($currentUser['display_name'] ?? $currentUser['email'] ?? '');
 $initial = mb_strtoupper(mb_substr($name !== '' ? $name : '?', 0, 1));
 ?>
-<aside class="sidebar" id="sidebar" data-sidebar aria-label="<?= $e($title) ?>">
+<aside class="sidebar" id="sidebar" data-sidebar aria-label="<?= $e($t($title)) ?>">
   <div class="sidebar-head">
     <span class="hidden lg:block"><?php /* Marke */ ?><a href="/" class="brand">
       <?php if ($brand['hasLogo']): ?>
@@ -46,24 +46,24 @@ $initial = mb_strtoupper(mb_substr($name !== '' ? $name : '?', 0, 1));
       <?php else: ?><span class="brand-mark"><i class="bx bxs-shield-alt-2"></i></span><?php endif; ?>
       <?php if ($brand['showName']): ?><span><?= $e($appName) ?></span><?php endif; ?>
     </a></span>
-    <span class="text-sm font-semibold lg:hidden"><?= $e($title) ?></span>
-    <button type="button" class="icon-btn lg:hidden" data-nav-close aria-label="Menü schließen"><i class="bx bx-x"></i></button>
+    <span class="text-sm font-semibold lg:hidden"><?= $e($t($title)) ?></span>
+    <button type="button" class="icon-btn lg:hidden" data-nav-close aria-label="<?= $e($t('Menü schließen')) ?>"><i class="bx bx-x"></i></button>
   </div>
   <?php if ($other !== null): ?>
   <div class="side-switch" role="group" aria-label="Bereich">
-    <a href="/account" class="<?= $section === 'account' ? 'active' : '' ?>"<?= $section === 'account' ? ' aria-current="true"' : '' ?>>Konto</a>
-    <a href="/admin" class="<?= $section === 'admin' ? 'active' : '' ?>"<?= $section === 'admin' ? ' aria-current="true"' : '' ?>>Administration</a>
+    <a href="/account" class="<?= $section === 'account' ? 'active' : '' ?>"<?= $section === 'account' ? ' aria-current="true"' : '' ?>><?= $e($t('Konto')) ?></a>
+    <a href="/admin" class="<?= $section === 'admin' ? 'active' : '' ?>"<?= $section === 'admin' ? ' aria-current="true"' : '' ?>><?= $e($t('Administration')) ?></a>
   </div>
   <?php endif; ?>
-  <button type="button" class="side-search" data-palette-open><i class="bx bx-search"></i> Suchen … <kbd>Strg K</kbd></button>
-  <nav class="sidebar-scroll" aria-label="<?= $e($title) ?>">
+  <button type="button" class="side-search" data-palette-open><i class="bx bx-search"></i> <?= $e($t('Suchen …')) ?> <kbd>Strg K</kbd></button>
+  <nav class="sidebar-scroll" aria-label="<?= $e($t($title)) ?>">
   <?php foreach ($tree as $n): ?>
     <?php if (!is_array($n[2] ?? null)): ?>
-      <a class="side-link <?= $active === $n[0] ? 'active' : '' ?>" href="<?= $e($n[0]) ?>"<?= $active === $n[0] ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($n[1]) ?>"></i> <?= $e($n[2]) ?></a>
+      <a class="side-link <?= $active === $n[0] ? 'active' : '' ?>" href="<?= $e($n[0]) ?>"<?= $active === $n[0] ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($n[1]) ?>"></i> <?= $e($t($n[2])) ?></a>
     <?php else: ?>
-      <p class="side-section"><?= $e($n[0]) ?></p>
+      <p class="side-section"><?= $e($t($n[0])) ?></p>
       <?php foreach ($n[2] as [$href, $icon, $label]): ?>
-      <a class="side-link <?= $active === $href ? 'active' : '' ?>" href="<?= $e($href) ?>"<?= $active === $href ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($icon) ?>"></i> <?= $e($label) ?></a>
+      <a class="side-link <?= $active === $href ? 'active' : '' ?>" href="<?= $e($href) ?>"<?= $active === $href ? ' aria-current="page"' : '' ?>><i class="bx <?= $e($icon) ?>"></i> <?= $e($t($label)) ?></a>
       <?php endforeach; ?>
     <?php endif; ?>
   <?php endforeach; ?>
@@ -74,7 +74,7 @@ $initial = mb_strtoupper(mb_substr($name !== '' ? $name : '?', 0, 1));
       <span class="min-w-0 leading-tight"><span class="block truncate text-sm font-medium"><?= $e($name) ?></span><span class="block truncate text-xs text-slate-500 dark:text-slate-400"><?= $e((string) ($currentUser['email'] ?? '')) ?></span></span>
     </div>
     <div class="side-actions">
-      <form method="post" action="/logout" class="contents"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><button class="side-logout" type="submit"><i class="bx bx-log-out text-lg"></i> Abmelden</button></form>
+      <form method="post" action="/logout" class="contents"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><button class="side-logout" type="submit"><i class="bx bx-log-out text-lg"></i> <?= $e($t('Abmelden')) ?></button></form>
       <?php if ($brand['allowToggle']): ?>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"><i class="bx bx-moon ico-moon"></i><i class="bx bx-sun ico-sun"></i></button>
       <?php endif; ?>

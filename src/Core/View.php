@@ -20,6 +20,16 @@ final class View
         return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
+    /** UTC-Zeitstempel aus der Datenbank als <time>; ui.js zeigt ihn in der Ortszeit, der Tooltip nennt UTC. */
+    public static function time(?string $utc, string $empty = '–'): string
+    {
+        if ($utc === null || $utc === '' || !preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?/', $utc, $m)) {
+            return $utc === null || $utc === '' ? self::e($empty) : self::e($utc);
+        }
+        $sec = $m[3] ?? '00';
+        return '<time class="ts" datetime="' . $m[1] . 'T' . $m[2] . ':' . $sec . 'Z" title="' . $m[1] . ' ' . $m[2] . ' UTC">' . $m[1] . ' ' . $m[2] . ' UTC</time>';
+    }
+
     public function render(string $template, array $data = [], ?string $layout = 'layout'): string
     {
         $content = $this->capture($template, $data);
@@ -36,6 +46,7 @@ final class View
         }
         $file = $this->dir . '/' . $template . '.php';
         $e = [self::class, 'e'];
+        $time = [self::class, 'time'];
         extract($this->shared, EXTR_SKIP);
         extract($data, EXTR_SKIP);
         ob_start();

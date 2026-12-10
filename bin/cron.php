@@ -27,6 +27,7 @@ if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
 }
 $m = new Maintenance($app->db, $app->mailer, $app->sessions, $app->tokens, $app->limiter, $app->audit, $app->keys, (int) $app->config->get('security.audit_retention_days', 365), $app->privacy, (int) $app->config->get('privacy.ip_retention_days', 30), $app->updater);
 $res = $m->run();
+@file_put_contents($root . '/var/cron.last', (string) time());
 if (in_array('-v', $argv, true)) {
     foreach ($res as $k => $v) {
         echo "$k: $v\n";

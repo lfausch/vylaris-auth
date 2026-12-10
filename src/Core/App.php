@@ -22,6 +22,7 @@ final class App
     public readonly RateLimiter $limiter;
     public readonly Mailer $mailer;
     public readonly AuditLogger $audit;
+    public readonly \Vylaris\Service\WebhookNotifier $webhook;
     public readonly SessionService $sessions;
     public readonly AuthService $auth;
     public readonly Policy $policy;
@@ -73,9 +74,23 @@ final class App
         $this->mailer = new Mailer($db, $transport, $this->brand);
         $this->audit = new AuditLogger($db);
         $http ??= new CurlHttpClient();
+        $this->webhook = new \Vylaris\Service\WebhookNotifier($config, $http);
+        $this->audit->setWebhook($this->webhook);
         $this->sessions = new SessionService($db);
         $this->auth = new AuthService($db, $config, $this->users, $this->passwords, $this->tokens, $this->limiter, $this->mailer, $this->audit, $this->sessions);
         $this->policy = new Policy($this->users);
+        $this->audit->onNewDevice(function (int $uid, string $ua, ?string $ip) use ($config): void {
+            if (!$config->get('security.notify_new_device', true)) {
+                return;
+            }
+            $u = $this->users->findById($uid);
+            if ($u === null) {
+                return;
+            }
+            $device = SessionService::describeAgent($ua);
+            $this->audit->log('auth.new_device', $uid, ['device' => $device]);
+            $this->auth->securityNotice($u, 'Neue Anmeldung von einem unbekannten Gerät', 'Ihr Konto wurde soeben von einem neuen Gerät genutzt: ' . $device . ($ip ? ' (IP ' . $ip . ')' : '') . ' am ' . gmdate('Y-m-d H:i') . ' UTC.');
+        });
         $this->totp = new TotpService();
         $this->mfa = new MfaService($db, $config, $this->totp, $this->limiter, $this->audit);
         $this->passkeys = new PasskeyService($db, $config, $this->users, new Verifier(), $this->mfa, $this->audit);
@@ -178,6 +193,9 @@ final class App
         $this->view->share('brand', $this->brand->view());
         $this->view->share('appName', $this->brand->get('name'));
         $this->view->share('theme', $this->resolveTheme($request));
+        $lang = \Vylaris\Core\I18n::resolve($request, (string) $this->config->get('ui.locale', 'de'));
+        $this->view->share('lang', $lang);
+        $this->view->share('t', static fn (string $de): string => \Vylaris\Core\I18n::t($de, $lang));
 
         try {
             if ($request->method === 'POST' && !$this->csrfExempt($request->path) && !Csrf::verify($request, $this->session)) {

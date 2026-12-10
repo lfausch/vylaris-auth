@@ -3,6 +3,20 @@
 Format: `## Version – Datum`, darunter Stichpunkte mit `- `. Neueste Version zuerst.
 Die Einträge bis zur installierten Version werden jedem Administrator einmal im Admin-Bereich angezeigt.
 
+## 3.1.0 – 2026-12-10
+- Neu: **Ortszeit** – Zeitstempel erscheinen in Ihrer Zeitzone (Tooltip: UTC); ohne JavaScript bleibt UTC stehen.
+- Neu: **Sammelaktionen** in der Benutzerliste (sperren, entsperren, Bestätigungs-Mail erneut senden, Auswahl als CSV).
+- Neu: **Audit-Log** mit Volltextsuche, Datumsbereich, Präfix-Filter (`admin.*`), Schnellfiltern und entfernbaren Filter-Chips; der CSV-Export folgt den Filtern.
+- Neu: **Benutzerdetail** mit Geräte-Tabelle und Verlauf als Zeitleiste.
+- Neu: **Toast-Meldungen** für Erfolgsmeldungen; **Tabellen als Karten** auf dem Handy.
+- Neu: **Passkey-Hinweis** auf der Konto-Übersicht (schließbar); **Anmeldeverlauf** mit Gerät und Markierung „neues Gerät“ plus Hinweis-Mail (`security.notify_new_device`).
+- Neu: **Live-Vorschau** im Branding (Name, Texte, Farbe, Rundung, Schrift; Hell/Dunkel).
+- Neu: **Passwortregeln** als Checkliste während der Eingabe.
+- Neu: **Systemstatus** (Administration → System) mit Prüfungen, Testmail und Test-Webhook.
+- Neu: **Webhook** für Sicherheitsereignisse (`webhooks.url`, `webhooks.secret`, `webhooks.events`), signiert, SSRF-geschützt.
+- Neu: **Deutsch/Englisch** umschaltbar (Fußzeile); übersetzt sind Navigation, Anmeldung, Registrierung, Zweiter Faktor und Konto-Übersicht, übrige Seiten bleiben deutsch.
+- Neu: **Tastaturkürzel** (`?` zeigt die Übersicht, `g` dann Buchstabe springt zu Bereichen).
+
 ## 3.0.0 – 2026-12-10
 - Neu: **Überarbeitete Benutzeroberfläche** mit Fokus auf Bedienbarkeit: ruhiges, flaches Design, feste Seitenleiste mit Abschnitten, Umschalter Konto/Administration, Benutzerkarte mit Abmelden und Hell/Dunkel-Umschalter. Auf dem Handy öffnet sich die Navigation als Schublade.
 - Neu: **Schnellsuche** (Strg/Cmd+K oder `/`) springt zu jeder Seite der Seitenleiste; Sprunglink „Zum Inhalt“ für Tastaturnutzer.

@@ -12,23 +12,34 @@
   ?>
   <form method="get" action="/admin/users" class="mt-4 flex flex-wrap gap-2">
     <input class="input w-full sm:w-72" name="q" value="<?= $e($term) ?>" placeholder="E-Mail oder Name suchen" maxlength="100">
-    <select class="input" name="filter" aria-label="Status">
+    <select class="input sm:w-auto" name="filter" aria-label="Status">
       <?php foreach ($filters as $k => $l): ?><option value="<?= $e($k) ?>"<?= $filter === $k ? ' selected' : '' ?>><?= $e($l) ?></option><?php endforeach; ?>
     </select>
-    <select class="input" name="sort" aria-label="Sortierung">
+    <select class="input sm:w-auto" name="sort" aria-label="Sortierung">
       <?php foreach ($sorts as $k => $l): ?><option value="<?= $e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= $e($l) ?></option><?php endforeach; ?>
     </select>
     <button class="btn btn-primary" type="submit"><i class="bx bx-search"></i> Suchen</button>
     <a class="btn btn-secondary" href="/admin/users/export.csv<?= $exportParams ? '?' . http_build_query($exportParams, '', '&amp;') : '' ?>"><i class="bx bx-download"></i> CSV-Export</a>
   </form>
-  <div class="table-wrap mt-4"><table class="w-full text-left text-sm">
-    <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="py-1 pr-3">ID</th><th class="pr-3">Name</th><th class="pr-3">E-Mail</th><th class="pr-3">Status</th><th class="pr-3">Verifiziert</th><th>Letzte Anmeldung</th></tr></thead>
+  <form method="post" action="/admin/users/bulk" data-bulk>
+    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+    <div class="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-800/60" data-bulk-bar>
+      <span class="px-1 text-slate-500"><span data-bulk-count>0</span> ausgewählt</span>
+      <select class="input input-sm w-auto" name="bulk_action" aria-label="Sammelaktion">
+        <option value="lock">Sperren</option><option value="unlock">Entsperren</option><option value="resend">Bestätigungs-Mail erneut senden</option><option value="export">Auswahl als CSV exportieren</option>
+      </select>
+      <input class="input input-sm w-48" name="reason" placeholder="Grund (nur Sperren)" maxlength="200" aria-label="Sperrgrund">
+      <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Aktion auf alle ausgewählten Benutzer anwenden?" data-bulk-submit disabled>Anwenden</button>
+    </div>
+    <div class="table-wrap mt-3"><table class="w-full text-left text-sm">
+    <thead><tr><th class="w-8 py-1 pr-2"><input type="checkbox" data-select-all aria-label="Alle auswählen"></th><th class="pr-3">ID</th><th class="pr-3">Name</th><th class="pr-3">E-Mail</th><th class="pr-3">Status</th><th class="pr-3">Verifiziert</th><th>Letzte Anmeldung</th></tr></thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
     <?php foreach ($users as $u): ?>
-      <tr><td class="py-2 pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><span class="badge <?= $u['status'] === 'active' ? 'badge-ok' : 'badge-err' ?>"><?= $e($u['status']) ?></span></td><td class="pr-3"><?= $u['email_verified_at'] ? '<span class="badge badge-ok"><i class="bx bx-check"></i> ja</span>' : '<span class="badge badge-warn">nein</span>' ?></td><td class="whitespace-nowrap"><?= $u['last_login_at'] ? $e($u['last_login_at']) : '–' ?></td></tr>
+      <tr><td class="py-2 pr-2"><input type="checkbox" name="ids[]" value="<?= (int) $u['id'] ?>" data-select-row aria-label="<?= $e($u['email']) ?> auswählen"></td><td class="pr-3"><?= (int) $u['id'] ?></td><td class="pr-3"><a class="link" href="/admin/users/<?= (int) $u['id'] ?>"><?= $e($u['display_name']) ?></a></td><td class="pr-3"><?= $e($u['email']) ?></td><td class="pr-3"><span class="badge <?= $u['status'] === 'active' ? 'badge-ok' : 'badge-err' ?>"><?= $e($u['status']) ?></span></td><td class="pr-3"><?= $u['email_verified_at'] ? '<span class="badge badge-ok"><i class="bx bx-check"></i> ja</span>' : '<span class="badge badge-warn">nein</span>' ?></td><td class="whitespace-nowrap"><?= $time($u['last_login_at']) ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$users): ?><tr><td colspan="6" class="py-6 text-center text-slate-500"><i class="bx bx-search-alt block text-3xl text-slate-300"></i>Keine Treffer. Suche oder Filter anpassen.</td></tr><?php endif; ?>
+    <?php if (!$users): ?><tr><td colspan="7" class="py-6 text-center text-slate-500"><i class="bx bx-search-alt block text-3xl text-slate-300"></i>Keine Treffer. Suche oder Filter anpassen.</td></tr><?php endif; ?>
     </tbody></table></div>
+  </form>
   <div class="mt-3 flex gap-4 text-sm">
     <?php if ($page > 1): ?><a class="link" href="<?= $link(['page' => $page - 1]) ?>">← Zurück</a><?php endif; ?>
     <?php if (count($users) === 50): ?><a class="link" href="<?= $link(['page' => $page + 1]) ?>">Weiter →</a><?php endif; ?>

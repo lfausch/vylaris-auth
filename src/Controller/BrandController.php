@@ -41,7 +41,12 @@ final class BrandController extends BaseController
         foreach (array_keys($b->defaults()) as $k) {
             $values[$k] = $b->get($k);
         }
+        $preview = ['brands' => [], 'radii' => BrandingService::RADII, 'fonts' => BrandingService::FONTS];
+        foreach (array_keys(Palettes::BRANDS) as $n) {
+            $preview['brands'][$n] = $b->shades($n)['600'];
+        }
         return $this->render('admin/branding', [
+            'preview' => $preview,
             'v' => $values, 'brands' => array_keys(Palettes::BRANDS), 'neutrals' => array_keys(Palettes::NEUTRALS),
             'radii' => array_keys(BrandingService::RADII), 'fonts' => array_keys(BrandingService::FONTS),
             'flash' => $this->app->session()->flash('ok'), 'err' => $this->app->session()->flash('err'),

@@ -4,7 +4,7 @@
   <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
     <dt class="text-slate-500">E-Mail</dt><dd><?= $e($u['email']) ?> (<?= $u['email_verified_at'] ? 'verifiziert' : 'unverifiziert' ?>)</dd>
     <dt class="text-slate-500">Status</dt><dd><?= $e($u['status']) ?><?= !empty($u['locked_reason']) ? ' – ' . $e($u['locked_reason']) : '' ?></dd>
-    <dt class="text-slate-500">Letzte Anmeldung</dt><dd><?= $e($u['last_login_at'] ?? '–') ?> UTC</dd>
+    <dt class="text-slate-500">Letzte Anmeldung</dt><dd><?= $time($u['last_login_at']) ?></dd>
     <dt class="text-slate-500">MFA</dt><dd>TOTP: <?= $mfa['totp'] ? 'ja' : 'nein' ?> · Passkeys: <?= (int) $mfa['passkeys'] ?></dd>
     <dt class="text-slate-500">Rollen</dt><dd><?= $e(implode(', ', $roles) ?: '–') ?></dd>
   </dl>
@@ -62,14 +62,39 @@
   <?php if (!$apps): ?><p class="mt-2 text-sm text-slate-500">Keine Anwendungen.</p><?php endif; ?>
 </section>
 <?php endif; ?>
+<?php
+$labels = [
+    'auth.login' => ['bx-log-in', 'Angemeldet'], 'auth.login_failed' => ['bx-error', 'Anmeldung fehlgeschlagen'], 'auth.logout' => ['bx-log-out', 'Abgemeldet'],
+    'auth.password_changed' => ['bx-key', 'Passwort geändert'], 'auth.password_reset' => ['bx-key', 'Passwort zurückgesetzt'], 'auth.new_device' => ['bx-devices', 'Neues Gerät erkannt'],
+    'auth.email_verified' => ['bx-envelope', 'E-Mail bestätigt'], 'auth.register' => ['bx-user-plus', 'Konto registriert'],
+    'mfa.totp_enabled' => ['bx-mobile-alt', 'Authenticator aktiviert'], 'mfa.totp_disabled' => ['bx-mobile-alt', 'Authenticator entfernt'],
+    'mfa.passkey_registered' => ['bx-fingerprint', 'Passkey hinzugefügt'], 'mfa.passkey_removed' => ['bx-fingerprint', 'Passkey entfernt'],
+    'admin.user_locked' => ['bx-lock-alt', 'Gesperrt'], 'admin.user_unlocked' => ['bx-lock-open-alt', 'Entsperrt'], 'admin.mfa_reset' => ['bx-reset', 'MFA zurückgesetzt'],
+    'admin.sessions_revoked' => ['bx-devices', 'Sitzungen beendet'], 'admin.role_granted' => ['bx-shield-plus', 'Rolle vergeben'], 'admin.role_revoked' => ['bx-shield-x', 'Rolle entzogen'],
+    'oidc.consent_granted' => ['bx-check-shield', 'Zugriff erlaubt'], 'oidc.consent_revoked' => ['bx-shield-x', 'Zugriff entzogen'],
+];
+?>
 <section class="card mt-6">
-  <h2 class="font-semibold">Aktive Sitzungen</h2>
-  <ul class="list-rows mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-800">
-  <?php foreach ($sessions as $s): ?><li class="py-2"><?= $e($s['ip'] ?? '–') ?> · <?= $e(mb_substr((string) $s['user_agent'], 0, 80)) ?> · zuletzt <?= $e($s['last_seen_at']) ?> UTC</li><?php endforeach; ?>
-  <?php if (!$sessions): ?><li class="py-2 text-slate-500">Keine aktiven Sitzungen.</li><?php endif; ?>
-  </ul>
+  <h2 class="section-title"><i class="bx bx-devices"></i> Geräte und aktive Sitzungen</h2>
+  <?php if ($sessions): ?>
+  <div class="table-wrap mt-2"><table class="w-full text-left text-sm">
+    <thead><tr><th class="py-1 pr-3">Gerät</th><th class="pr-3">IP</th><th>Zuletzt aktiv</th></tr></thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+    <?php foreach ($sessions as $s): ?><tr><td class="py-2 pr-3"><?= $e($s['device']) ?></td><td class="pr-3"><?= $e($s['ip'] ?? '–') ?></td><td class="whitespace-nowrap"><?= $time($s['last_seen_at']) ?></td></tr><?php endforeach; ?>
+    </tbody></table></div>
+  <?php else: ?><p class="empty mt-3"><i class="bx bx-devices"></i>Keine aktiven Sitzungen.</p><?php endif; ?>
 </section>
 <section class="card mt-6">
-  <h2 class="font-semibold">Letzte Ereignisse</h2>
-  <?php $events = $audit; require __DIR__ . '/_events.php'; ?>
+  <h2 class="section-title"><i class="bx bx-time-five"></i> Verlauf</h2>
+  <?php if ($audit): ?>
+  <ol class="mt-3 space-y-0">
+    <?php foreach ($audit as $ev): [$ico, $lab] = $labels[$ev['event']] ?? ['bx-circle', $ev['event']]; ?>
+    <li class="flex gap-3 border-l border-slate-200 pb-4 pl-4 last:pb-0 dark:border-slate-800">
+      <span class="-ml-[1.65rem] grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-100 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300"><i class="bx <?= $e($ico) ?>"></i></span>
+      <div class="min-w-0 text-sm"><p class="font-medium"><?= $e($lab) ?></p><p class="text-xs text-slate-500"><?= $time($ev['created_at']) ?><?= $ev['ip'] ? ' · ' . $e($ev['ip']) : '' ?><?= !empty($ev['actor_id']) ? ' · durch Benutzer ' . (int) $ev['actor_id'] : '' ?></p></div>
+    </li>
+    <?php endforeach; ?>
+  </ol>
+  <p class="mt-3 text-sm"><a class="link" href="/admin/audit?user=<?= (int) $u['id'] ?>">Vollständiges Protokoll</a></p>
+  <?php else: ?><p class="empty mt-3"><i class="bx bx-time-five"></i>Noch keine Ereignisse.</p><?php endif; ?>
 </section>

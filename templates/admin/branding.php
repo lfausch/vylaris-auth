@@ -33,6 +33,30 @@ $labels = ['sharp' => 'Eckig', 'normal' => 'Normal', 'round' => 'Rund', 'modern'
     <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" name="show_name" value="1" <?= $v['show_name'] === '1' ? 'checked' : '' ?>> Namen neben dem Logo anzeigen</label>
   </section>
 
+  <section class="card" aria-labelledby="pv-h">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="pv-h" class="section-title"><i class="bx bx-show"></i> Live-Vorschau</h2>
+      <div class="inline-flex rounded-lg bg-slate-100 p-1 text-sm dark:bg-slate-800" role="group" aria-label="Vorschau-Theme">
+        <button type="button" class="rounded-md px-2.5 py-1" data-pv-theme="light">Hell</button>
+        <button type="button" class="rounded-md px-2.5 py-1" data-pv-theme="dark">Dunkel</button>
+      </div>
+    </div>
+    <p class="mt-1 text-sm text-slate-500">Zeigt Name, Texte, Primärfarbe, Rundung und Schrift sofort, noch ohne zu speichern.</p>
+    <div class="pv mt-4" data-brand-preview data-preview="<?= $e(json_encode($preview, JSON_UNESCAPED_SLASHES)) ?>" aria-hidden="true">
+      <div class="pv-bar"><span class="pv-mark"><i class="bx bxs-shield-alt-2"></i></span><strong data-pv-name><?= $e($v['name']) ?></strong></div>
+      <div class="pv-body">
+        <div class="pv-card">
+          <h3 data-pv-title><?= $e($v['login_title']) ?></h3>
+          <p data-pv-sub><?= $e($v['login_subtitle']) ?></p>
+          <div class="pv-input">E-Mail</div>
+          <div class="pv-btn">Anmelden</div>
+          <div class="pv-link">Passwort vergessen?</div>
+        </div>
+      </div>
+      <div class="pv-foot" data-pv-footer><?= $e($v['footer']) ?></div>
+    </div>
+  </section>
+
   <section class="card">
     <h2 class="font-semibold">Farben &amp; Stil</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">

@@ -20,7 +20,7 @@
 </section>
 <?php endif; ?>
 <?php if (!empty($updateAvailable)): ?>
-<p class="alert alert-ok mb-5" role="status"><i class="bx bx-cloud-download mt-0.5"></i> Version <?= $e($updateAvailable['version']) ?> ist verfügbar. <a class="link" href="/admin/update">Details und Installation</a></p>
+<p class="alert alert-ok mb-5" role="status" data-keep><i class="bx bx-cloud-download mt-0.5"></i> Version <?= $e($updateAvailable['version']) ?> ist verfügbar. <a class="link" href="/admin/update">Details und Installation</a></p>
 <?php endif; ?>
 <?php if ((int) $stats['clients'] === 0): ?>
 <section class="card mb-5">

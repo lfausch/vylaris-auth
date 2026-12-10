@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" class="h-full" data-theme="<?= $e($theme === 'light' ? 'light' : 'dark') ?>" data-theme-pref="<?= $e($theme) ?>" data-toggle="<?= $brand['allowToggle'] ? '1' : '0' ?>">
+<html lang="<?= $e($lang ?? 'de') ?>" class="h-full" data-theme="<?= $e($theme === 'light' ? 'light' : 'dark') ?>" data-theme-pref="<?= $e($theme) ?>" data-toggle="<?= $brand['allowToggle'] ? '1' : '0' ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,22 +43,30 @@ $brandHtml = static function () use ($brand, $appName, $e): string {
       </a>
     <?php return (string) ob_get_clean();
 };
-$footer = static function () use ($brand, $e): string {
+$langSwitch = static function () use ($e, $lang, $navPath): string {
+    $out = '';
+    foreach (\Vylaris\Core\I18n::LANGS as $code => $name) {
+        $out .= $code === $lang ? '<span class="font-medium" aria-current="true">' . $e($name) . '</span>' : '<a href="/lang/' . $code . '?next=' . rawurlencode($navPath) . '" hreflang="' . $code . '" lang="' . $code . '">' . $e($name) . '</a>';
+    }
+    return '<span class="ml-auto flex gap-3">' . $out . '</span>';
+};
+$footer = static function () use ($brand, $e, $t, $langSwitch): string {
     ob_start(); ?>
   <footer class="site-footer">
     <?php if ($brand['footer'] !== ''): ?><span><?= $e($brand['footer']) ?></span><?php endif; ?>
-    <a href="/privacy">Datenschutz</a>
+    <a href="/privacy"><?= $e($t('Datenschutz')) ?></a>
     <?php foreach ($brand['legal'] as [$label, $url]): ?><a href="<?= $e($url) ?>"<?= str_starts_with($url, 'http') ? ' rel="noopener noreferrer" target="_blank"' : '' ?>><?= $e($label) ?></a><?php endforeach; ?>
     <?php if ($brand['supportEmail'] !== ''): ?><a href="mailto:<?= $e($brand['supportEmail']) ?>">Support</a><?php endif; ?>
+    <?= $langSwitch() ?>
   </footer>
     <?php return (string) ob_get_clean();
 };
 ?>
-  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <a class="skip-link" href="#main"><?= $e($t('Zum Inhalt springen')) ?></a>
 <?php if ($section !== ''): ?>
   <div class="console flex-1">
     <header class="topbar">
-      <button type="button" class="icon-btn" data-nav-open aria-label="Menü öffnen" aria-controls="sidebar" aria-expanded="false"><i class="bx bx-menu"></i></button>
+      <button type="button" class="icon-btn" data-nav-open aria-label="<?= $e($t('Menü öffnen')) ?>" aria-controls="sidebar" aria-expanded="false"><i class="bx bx-menu"></i></button>
       <?= $brandHtml() ?>
     </header>
     <?php require __DIR__ . '/partials/sidebar.php'; ?>
