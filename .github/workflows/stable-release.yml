@@ -1,0 +1,92 @@
+name: Stable-Release
+run-name: Stable-Release beta → main${{ inputs.dry_run && ' (Probelauf)' || '' }}
+
+# Veröffentlicht den aktuellen, bereits als Beta freigegebenen Stand von `beta` als Stable: `main` wird per Fast-Forward auf
+# genau diesen Commit gesetzt, danach entstehen der Tag vX.Y.Z und ein regulärer GitHub-Release (kein Pre-Release).
+# Ausschliesslich manuell (workflow_dispatch) und nur auf ausdrückliche Freigabe. Kein Trigger durch Pushes, Tags oder andere Workflows.
+# Dokumentation: docs/RELEASES.md
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Erwartete Version x.y.z (optional). Muss mit der VERSION-Datei auf beta übereinstimmen.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Probelauf: alles prüfen und Release-Notizen erzeugen, aber nichts verändern'
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: release-pipeline
+  cancel-in-progress: false
+
+env:
+  RELEASE_KIND: stable
+  SOURCE_BRANCH: beta
+  TARGET_BRANCH: main
+  DRY_RUN: ${{ inputs.dry_run }}
+  INPUT_VERSION: ${{ inputs.version }}
+
+jobs:
+  verify:
+    name: Prüfen (beta)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      title: ${{ steps.resolve.outputs.title }}
+      skip: ${{ steps.resolve.outputs.skip }}
+    steps:
+      - name: Workflow-Stand auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Skripte sichern (Release-Logik stammt vom Workflow-Stand, nicht vom Quellbranch)
+        run: cp -r .github/scripts "$RUNNER_TEMP/release-scripts"
+      - name: Quellstand ermitteln und Release planen
+        id: resolve
+        run: bash "$RUNNER_TEMP/release-scripts/release.sh" resolve
+      - name: Quellstand auschecken
+        if: steps.resolve.outputs.skip != 'true'
+        run: git checkout --detach "${{ steps.resolve.outputs.sha }}"
+      - uses: shivammathur/setup-php@v2
+        if: steps.resolve.outputs.skip != 'true'
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_sqlite, mbstring, openssl, sodium, curl
+          coverage: none
+      - name: Qualitätsprüfungen und Tests
+        if: steps.resolve.outputs.skip != 'true'
+        run: bash "$RUNNER_TEMP/release-scripts/release.sh" checks
+
+  publish:
+    name: Stable veröffentlichen
+    needs: verify
+    if: needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-stable
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ needs.verify.outputs.sha }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      TAG: ${{ needs.verify.outputs.tag }}
+      TITLE: ${{ needs.verify.outputs.title }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: Stable veröffentlichen (Branch main → Quellcommit, Tag, Release)
+        run: bash .github/scripts/release.sh publish

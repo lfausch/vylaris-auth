@@ -1,0 +1,109 @@
+name: Beta-Bypass (canary direkt nach main)
+run-name: BETA-BYPASS canary → main${{ inputs.dry_run && ' (Probelauf)' || '' }}
+
+# ACHTUNG: Sonderfall. Veröffentlicht den aktuellen Stand von `canary` DIREKT als Stable und überspringt die Beta-Stufe.
+# `beta` wird weder verändert noch vorausgesetzt. `main` wird per Fast-Forward auf genau den Commit von `canary` gesetzt,
+# danach entstehen der Tag vX.Y.Z und ein regulärer GitHub-Release (kein Pre-Release).
+# Ausschliesslich manuell (workflow_dispatch) und nur nach ausdrücklicher Freigabe. Kein Trigger durch Pushes, Tags oder andere Workflows.
+# Dokumentation: docs/RELEASES.md
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Zur Bestätigung exakt BETA-UEBERSPRINGEN eingeben (canary geht direkt in Produktion)'
+        required: true
+        type: string
+      version:
+        description: 'Erwartete Version x.y.z (optional). Muss mit der VERSION-Datei auf canary übereinstimmen.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Probelauf: alles prüfen und Release-Notizen erzeugen, aber nichts verändern'
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: release-pipeline
+  cancel-in-progress: false
+
+env:
+  RELEASE_KIND: bypass
+  SOURCE_BRANCH: canary
+  TARGET_BRANCH: main
+  DRY_RUN: ${{ inputs.dry_run }}
+  INPUT_VERSION: ${{ inputs.version }}
+
+jobs:
+  verify:
+    name: Prüfen (canary, Beta-Bypass)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      title: ${{ steps.resolve.outputs.title }}
+      skip: ${{ steps.resolve.outputs.skip }}
+    steps:
+      - name: Bestätigung prüfen
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "BETA-UEBERSPRINGEN" ]; then
+            echo "::error::Beta-Bypass nicht bestätigt. Eingabe 'confirm' muss exakt BETA-UEBERSPRINGEN lauten."
+            exit 1
+          fi
+          {
+            echo "### BETA-BYPASS"
+            echo "Die Beta-Stufe wird übersprungen. Der Stand von \`canary\` wird direkt als Stable nach \`main\` veröffentlicht."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Workflow-Stand auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Skripte sichern (Release-Logik stammt vom Workflow-Stand, nicht vom Quellbranch)
+        run: cp -r .github/scripts "$RUNNER_TEMP/release-scripts"
+      - name: Quellstand ermitteln und Release planen
+        id: resolve
+        run: bash "$RUNNER_TEMP/release-scripts/release.sh" resolve
+      - name: Quellstand auschecken
+        if: steps.resolve.outputs.skip != 'true'
+        run: git checkout --detach "${{ steps.resolve.outputs.sha }}"
+      - uses: shivammathur/setup-php@v2
+        if: steps.resolve.outputs.skip != 'true'
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_sqlite, mbstring, openssl, sodium, curl
+          coverage: none
+      - name: Qualitätsprüfungen und Tests
+        if: steps.resolve.outputs.skip != 'true'
+        run: bash "$RUNNER_TEMP/release-scripts/release.sh" checks
+
+  publish:
+    name: Stable direkt aus canary veröffentlichen (Beta-Bypass)
+    needs: verify
+    if: needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-bypass
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ needs.verify.outputs.sha }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      TAG: ${{ needs.verify.outputs.tag }}
+      TITLE: ${{ needs.verify.outputs.title }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: Beta-Bypass veröffentlichen (Branch main → Quellcommit, Tag, Release)
+        run: bash .github/scripts/release.sh publish

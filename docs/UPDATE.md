@@ -73,5 +73,4 @@ Jedes Release bringt eine `CHANGELOG.md` im Projektstamm mit (Format: `## 1.6.0 
 
 ## Release erstellen
 
-1. `VERSION` erhöhen (`x.y.z`, ohne „v“) und in `CHANGELOG.md` einen Eintrag `## x.y.z – Datum` ergänzen.
-2. Auf `main` pushen. Der Workflow `.github/workflows/release.yml` führt die Tests aus, legt den Tag `x.y.z` an und veröffentlicht das Release mit den Notizen aus dem Changelog als „Latest“. Der Updater erkennt es danach automatisch.
+Releases entstehen nur über die manuell gestarteten Workflows `beta-release.yml`, `stable-release.yml` und `beta-bypass.yml`; Branches `canary` → `beta` → `main`. Ablauf, Versionierung und Einstellungen: [RELEASES.md](RELEASES.md). Der Updater nutzt den neuesten regulären Release (`releases/latest`); Beta-Pre-Releases werden ignoriert.
