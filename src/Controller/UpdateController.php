@@ -38,7 +38,7 @@ final class UpdateController extends BaseController
             'configured' => $u->configured(), 'current' => $u->currentVersion(), 'latest' => $u->latest(), 'available' => $u->updateAvailable(),
             'pending' => $u->pending(), 'locked' => $u->locked(), 'last' => $u->last(), 'backups' => $u->backups(),
             'repo' => \Vylaris\Update\GithubSource::canonical((string) $this->app->config->get('update.repo', \Vylaris\Update\GithubSource::DEFAULT_REPO)), 'private' => (string) $this->app->config->get('update.token', '') !== '',
-            'zip' => class_exists(\ZipArchive::class),
+            'zip' => class_exists(\ZipArchive::class), 'history' => array_slice($this->app->changelog->entries(), 0, 30),
             'flash' => $this->app->session()->flash('ok'), 'err' => $this->app->session()->flash('err'),
         ]);
     }

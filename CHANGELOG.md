@@ -3,6 +3,11 @@
 Format: `## Version – Datum`, darunter Stichpunkte mit `- `. Neueste Version zuerst.
 Die Einträge bis zur installierten Version werden jedem Administrator einmal im Admin-Bereich angezeigt.
 
+## 3.2.0 – 2026-12-17
+- Neu: **Update-Seite überarbeitet** – Statuskarte mit Versionsvergleich, formatierte Release-Notizen („Was ist neu“), Ablauf der Installation als Checkliste und Ortszeit bei allen Zeitangaben.
+- Neu: **Versionsverlauf** aus dem Änderungsprotokoll als Zeitleiste, einklappbar, mit Markierung der installierten Version und Kennzeichnung der Änderungsarten (Neu, Geändert, Behoben, Sicherheit).
+- Geändert: Letztes Update und Sicherungen übersichtlicher dargestellt.
+
 ## 3.1.0 – 2026-12-10
 - Neu: **Ortszeit** – Zeitstempel erscheinen in Ihrer Zeitzone (Tooltip: UTC); ohne JavaScript bleibt UTC stehen.
 - Neu: **Sammelaktionen** in der Benutzerliste (sperren, entsperren, Bestätigungs-Mail erneut senden, Auswahl als CSV).

@@ -404,6 +404,36 @@ final class UpdateTest extends TestCase
         $this->assertStringNotContains('ist verfügbar', $a->get('/admin')->body);
     }
 
+    public function testMarkdownRendererIsSafeAndFormats(): void
+    {
+        $h = \Vylaris\Update\Markdown::block("## Neue Funktionen\n- **fett** und `code`\n- <img src=x onerror=1>\n\nText [Link](https://github.com/a/b) [Bös](javascript:alert(1))\n```\n<b>x</b>\n```");
+        $this->assertStringContains('<h4>Neue Funktionen</h4>', $h);
+        $this->assertStringContains('<li><strong>fett</strong> und <code>code</code></li>', $h);
+        $this->assertStringContains('&lt;img src=x onerror=1&gt;', $h);
+        $this->assertStringNotContains('<img', $h);
+        $this->assertStringContains('href="https://github.com/a/b"', $h);
+        $this->assertStringNotContains('href="javascript', $h);
+        $this->assertStringContains('&lt;b&gt;x&lt;/b&gt;', $h);
+        $this->assertSame(['new', 'Text'], \Vylaris\Update\Markdown::classify('Neu: Text'));
+        $this->assertSame(['fixed', 'x'], \Vylaris\Update\Markdown::classify('**Behoben:** x'));
+        $this->assertSame(['other', 'Irgendwas'], \Vylaris\Update\Markdown::classify('Irgendwas'));
+    }
+
+    public function testUpdatePageShowsHistoryAndRenderedNotes(): void
+    {
+        $ctx = $this->webCtx();
+        $b = $this->login($ctx, 'super@example.org');
+        $page = $b->get('/admin/update')->body;
+        $this->assertStringContains('Versionsverlauf', $page);
+        $this->assertStringContains('installiert', $page);
+        $ctx->src->notes = "## Neue Funktionen\n- **Schnell**";
+        $b->post('/admin/update/check');
+        $page = $b->get('/admin/update')->body;
+        $this->assertStringContains('<h4>Neue Funktionen</h4>', $page);
+        $this->assertStringContains('<strong>Schnell</strong>', $page);
+        $this->assertStringContains('So läuft die Installation ab', $page);
+    }
+
     public function testNotesAreEscaped(): void
     {
         $ctx = $this->webCtx();
