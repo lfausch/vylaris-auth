@@ -417,6 +417,7 @@ final class UpdateTest extends TestCase
         $this->assertSame(['new', 'Text'], \Vylaris\Update\Markdown::classify('Neu: Text'));
         $this->assertSame(['fixed', 'x'], \Vylaris\Update\Markdown::classify('**Behoben:** x'));
         $this->assertSame(['other', 'Irgendwas'], \Vylaris\Update\Markdown::classify('Irgendwas'));
+        $this->assertSame(['new', '**Fett** Rest'], \Vylaris\Update\Markdown::classify('Neu: **Fett** Rest'), 'Fettdruck im Text bleibt vollständig');
     }
 
     public function testUpdatePageShowsHistoryAndRenderedNotes(): void

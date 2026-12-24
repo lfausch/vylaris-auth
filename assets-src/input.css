@@ -129,7 +129,7 @@
   .notes pre { @apply my-2 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950; }
   .notes pre code { @apply bg-transparent p-0; }
   .vtl { @apply relative space-y-6 border-l border-slate-200 pl-6 dark:border-slate-800; }
-  .vtl-dot { @apply absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-slate-300 dark:border-slate-900 dark:bg-slate-600; }
+  .vtl-dot { @apply absolute -left-[31px] mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-slate-300 dark:border-slate-900 dark:bg-slate-600; }
   .vtl-dot-now { @apply bg-brand-600 dark:bg-brand-400; }
   .kind { @apply mr-1.5 inline-flex shrink-0 items-center rounded px-1.5 py-px text-[0.6875rem] font-semibold uppercase tracking-wide; }
   .kind-new { @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300; }
@@ -349,5 +349,6 @@
   .table-wrap td { @apply flex items-baseline justify-between gap-3 border-0 py-1 text-right; }
   .table-wrap td::before { content: attr(data-label); @apply shrink-0 text-left text-xs font-medium text-slate-500 dark:text-slate-400; }
   .table-wrap td[data-label='']::before { display: none; }
+  .table-wrap td:empty { display: none; }
   .table-wrap tbody { @apply divide-y-0; }
 }

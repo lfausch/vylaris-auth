@@ -32,7 +32,10 @@ final class Markdown
     /** Eine Änderungszeile aufteilen: "Neu: Text" → [Art, Text]. Art ist new|changed|fixed|security|breaking|other. */
     public static function classify(string $item): array
     {
-        if (preg_match('/^\**\s*(neu|hinzugefügt|geändert|verbessert|behoben|fix|fehler|sicherheit|entfernt|veraltet|breaking|achtung)\s*\**\s*:\s*\**\s*(.+)$/iu', $item, $m)) {
+        $kw = 'neu|hinzugefügt|geändert|verbessert|behoben|fix|fehler|sicherheit|entfernt|veraltet|breaking|achtung';
+        // "Neu: Text" oder "**Neu:** Text" – Fettdruck im Text selbst bleibt erhalten.
+        if (preg_match('/^(?:\*\*(' . $kw . '):\*\*|(' . $kw . '):)\s*(.+)$/iu', $item, $m)) {
+            $m = [$m[0], $m[1] !== '' ? $m[1] : $m[2], $m[3]];
             $k = mb_strtolower($m[1]);
             $kind = match (true) {
                 in_array($k, ['neu', 'hinzugefügt'], true) => 'new',
