@@ -7,6 +7,12 @@ Die Einträge bis zur installierten Version werden jedem Administrator einmal im
 - Neu: **Update-Seite überarbeitet** – Statuskarte mit Versionsvergleich, formatierte Release-Notizen („Was ist neu“), Ablauf der Installation als Checkliste und Ortszeit bei allen Zeitangaben.
 - Neu: **Versionsverlauf** aus dem Änderungsprotokoll als Zeitleiste, einklappbar, mit Markierung der installierten Version und Kennzeichnung der Änderungsarten (Neu, Geändert, Behoben, Sicherheit).
 - Geändert: Letztes Update und Sicherungen übersichtlicher dargestellt.
+- Neu: **Fehlerseiten** zeigen Statuscode und passende Aktionen (Anmelden, Seite neu laden, Zurück, Startseite).
+- Neu: **Seitenwechsel-Anzeige** (unbestimmte Leiste bei langsamer Antwort) und **Offline-Hinweis**; offline werden Formulare nicht abgesendet, Eingaben bleiben erhalten.
+- Neu: **Dashboard-Grafik** „Anmeldungen, letzte 14 Tage“ aus dem Audit-Log, mit Textalternative und Tabelle.
+- Neu: **Relative Zeitangaben** („vor 5 Minuten“, Tooltip mit Ortszeit und UTC), **Zeichenzähler**, selbstwachsende Textfelder, **Tabellen-Dichte** (Kompakt), **Nach-oben-Knopf**, **Zuletzt besucht** in der Schnellsuche.
+- Neu: Toasts mit Restzeit-Balken, Pause beim Überfahren und Skript-Schnittstelle `VylarisUI.toast`.
+- Neu: Zentrale Bewegungswerte, größere Touch-Ziele, Kontrastmodus, Druckansicht. Dokumentation: `docs/UI.md`.
 
 ## 3.1.0 – 2026-12-10
 - Neu: **Ortszeit** – Zeitstempel erscheinen in Ihrer Zeitzone (Tooltip: UTC); ohne JavaScript bleibt UTC stehen.

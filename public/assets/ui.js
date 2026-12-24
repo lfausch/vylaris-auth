@@ -366,6 +366,54 @@
     var toasts = null;
     function remember(key) { try { window.localStorage.setItem('dismiss:' + key, '1'); } catch (err) { /* ignorieren */ } }
     function dismissed(key) { try { return window.localStorage.getItem('dismiss:' + key) === '1'; } catch (err) { return false; } }
+    function toastHost() {
+      if (!toasts) {
+        toasts = el('div', 'toasts');
+        toasts.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toasts);
+      }
+      return toasts;
+    }
+    // Blendet einen Toast nach ms aus; die Restzeit steht still, solange Maus oder Fokus darauf sind. Zeigt die Restzeit als Balken.
+    function autoHide(node, ms, remove) {
+      var left = ms, started = 0, timer = null;
+      var bar = el('span', 'toast-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--toast-ms', ms + 'ms');
+      node.appendChild(bar);
+      function hide() { node.hidden = true; if (remove && node.parentNode) { node.parentNode.removeChild(node); } }
+      function run() { started = Date.now(); timer = window.setTimeout(hide, Math.max(300, left)); }
+      function pause() { window.clearTimeout(timer); left -= Date.now() - started; }
+      node.addEventListener('mouseenter', pause);
+      node.addEventListener('mouseleave', run);
+      node.addEventListener('focusin', pause);
+      node.addEventListener('focusout', run);
+      run();
+    }
+    // Öffentliche Mini-API für Rückmeldungen aus Skripten: VylarisUI.toast('Text', 'ok' | 'err' | 'info', Dauer in ms; 0 = bleibt)
+    function showToast(text, kind, ms) {
+      var host = toastHost();
+      while (host.children.length >= 4) { host.removeChild(host.firstChild); }
+      var k = kind === 'err' ? 'err' : kind === 'info' ? 'info' : 'ok';
+      var n = el('div', 'alert toast ' + (k === 'ok' ? 'alert-ok' : k === 'err' ? 'toast-err' : 'toast-info'));
+      n.setAttribute('role', k === 'err' ? 'alert' : 'status');
+      var ic = el('i', 'bx ' + (k === 'ok' ? 'bx-check-circle' : k === 'err' ? 'bx-error-circle' : 'bx-info-circle') + ' mt-0.5');
+      ic.setAttribute('aria-hidden', 'true');
+      n.appendChild(ic);
+      n.appendChild(el('span', '', text));
+      var x = el('button', 'alert-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Meldung schließen');
+      var xi = el('i', 'bx bx-x');
+      xi.setAttribute('aria-hidden', 'true');
+      x.appendChild(xi);
+      x.addEventListener('click', function () { if (n.parentNode) { n.parentNode.removeChild(n); } });
+      n.appendChild(x);
+      host.appendChild(n);
+      if (ms !== 0) { autoHide(n, ms || (k === 'err' ? 9000 : 5000), true); }
+      return n;
+    }
+    window.VylarisUI = { toast: showToast };
     document.querySelectorAll('main .alert').forEach(function (a) {
       var key = a.getAttribute('data-dismiss-key');
       if (key && dismissed(key)) { a.hidden = true; return; }
@@ -378,25 +426,42 @@
       x.addEventListener('click', function () { a.hidden = true; if (key) { remember(key); } });
       a.appendChild(x);
       if (a.classList.contains('alert-ok') && !a.hasAttribute('data-keep') && a.getAttribute('role') === 'status') {
-        if (!toasts) {
-          toasts = el('div', 'toasts');
-          toasts.setAttribute('aria-live', 'polite');
-          document.body.appendChild(toasts);
-        }
         a.classList.add('toast');
-        toasts.appendChild(a);
-        window.setTimeout(function () { a.hidden = true; }, 7000);
+        toastHost().appendChild(a);
+        autoHide(a, 7000, false);
       }
     });
 
     // ---- Zeitstempel in Ortszeit (<time class="ts" datetime="…Z">; ohne JS bleibt die UTC-Angabe stehen)
-    var fmt = null;
-    try { fmt = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'de-CH', { dateStyle: 'medium', timeStyle: 'short' }); } catch (err) { fmt = null; }
+    var fmt = null, rtf = null;
+    var lang = document.documentElement.lang === 'en' ? 'en-GB' : 'de-CH';
+    try { fmt = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }); } catch (err) { fmt = null; }
+    try { rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }); } catch (err) { rtf = null; }
+    // Relativ ("vor 5 Minuten") bis 7 Tage, außerhalb von Datentabellen; sonst absolute Ortszeit. Tooltip: absolute Ortszeit und UTC.
+    function relative(d) {
+      var s = (d.getTime() - Date.now()) / 1000, a = Math.abs(s);
+      if (!rtf || a >= 604800) { return null; }
+      if (a < 60) { return rtf.format(0, 'second'); }
+      if (a < 3600) { return rtf.format(Math.round(s / 60), 'minute'); }
+      if (a < 86400) { return rtf.format(Math.round(s / 3600), 'hour'); }
+      return rtf.format(Math.round(s / 86400), 'day');
+    }
+    var relTimes = [];
     if (fmt) {
       document.querySelectorAll('time.ts[datetime]').forEach(function (t) {
         var d = new Date(t.getAttribute('datetime'));
-        if (!isNaN(d.getTime())) { t.textContent = fmt.format(d); }
+        if (isNaN(d.getTime())) { return; }
+        var abs = fmt.format(d);
+        t.textContent = abs;
+        t.title = abs + ' (lokal) · ' + t.getAttribute('datetime').replace('T', ' ').replace('Z', '') + ' UTC';
+        if (!t.closest('.table-wrap') && relative(d)) {
+          relTimes.push({ node: t, date: d });
+          t.textContent = relative(d);
+        }
       });
+      if (relTimes.length) {
+        window.setInterval(function () { relTimes.forEach(function (r) { var v = relative(r.date); r.node.textContent = v === null ? fmt.format(r.date) : v; }); }, 60000);
+      }
     }
 
     // ---- Sammelauswahl in Tabellen (form[data-bulk])
@@ -511,13 +576,20 @@
       document.body.appendChild(pal);
       var cur = 0;
       var shown = [];
+      var recents = [];
+      try { recents = (JSON.parse(window.localStorage.getItem('vy:recent') || '[]') || []).filter(function (r) { return r && typeof r.href === 'string' && typeof r.label === 'string' && r.href !== window.location.pathname + window.location.search; }); } catch (err) { recents = []; }
+      var recCount = 0;
       var render = function () {
         var t = q.value.trim().toLowerCase();
-        shown = links.filter(function (l) { return t === '' || l.label.toLowerCase().indexOf(t) !== -1; });
+        var rec = t === '' ? recents.map(function (r) { return { href: r.href, label: r.label, icon: 'bx bx-history' }; }) : [];
+        recCount = rec.length;
+        shown = rec.concat(links.filter(function (l) { return t === '' || l.label.toLowerCase().indexOf(t) !== -1; }));
         cur = Math.min(cur, Math.max(0, shown.length - 1));
         while (list.firstChild) { list.removeChild(list.firstChild); }
         if (!shown.length) { list.appendChild(el('p', 'p-3 text-sm text-slate-500', 'Keine Treffer')); }
         shown.forEach(function (l, n) {
+          if (recCount && n === 0) { var h1 = el('p', 'palette-head', 'Zuletzt besucht'); h1.setAttribute('role', 'presentation'); list.appendChild(h1); }
+          if (recCount && n === recCount) { var h2 = el('p', 'palette-head', 'Alle Seiten'); h2.setAttribute('role', 'presentation'); list.appendChild(h2); }
           var a = el('a', 'palette-item' + (n === cur ? ' on' : ''));
           a.href = l.href;
           a.setAttribute('role', 'option');
@@ -593,5 +665,138 @@
       if (e.key === '?') { e.preventDefault(); showHelp(); }
       else if (e.key === 'g') { gWait = true; window.setTimeout(function () { gWait = false; }, 1200); }
     });
+
+    // ---- Seitenwechsel: unbestimmte Fortschrittsanzeige, erst wenn die Antwort länger als 200 ms dauert
+    var nb = el('div', 'navbar');
+    nb.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(nb);
+    var navTimer = null, navSafety = null;
+    function navStart() {
+      window.clearTimeout(navTimer); window.clearTimeout(navSafety);
+      navTimer = window.setTimeout(function () { nb.classList.add('on'); document.body.classList.add('is-navigating'); }, 200);
+      navSafety = window.setTimeout(navStop, 15000); // Downloads (Anhang) verlassen die Seite nicht
+    }
+    function navStop() { window.clearTimeout(navTimer); window.clearTimeout(navSafety); nb.classList.remove('on'); document.body.classList.remove('is-navigating'); }
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+      var a = e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) { return; }
+      var u;
+      try { u = new URL(a.href, window.location.href); } catch (err) { return; }
+      if (u.origin !== window.location.origin || (u.pathname === window.location.pathname && u.search === window.location.search && u.hash !== '')) { return; }
+      navStart();
+    });
+    document.addEventListener('submit', function (e) { if (!e.defaultPrevented) { navStart(); } });
+    window.addEventListener('pageshow', navStop);
+
+    // ---- Verbindung: Hinweisleiste bei Offline; Formulare werden dann nicht gesendet (Eingaben bleiben erhalten)
+    var netbar = null;
+    function setNet(online) {
+      if (!online && !netbar) {
+        netbar = el('div', 'netbar');
+        netbar.setAttribute('role', 'status');
+        var ni = el('i', 'bx bx-wifi-off');
+        ni.setAttribute('aria-hidden', 'true');
+        netbar.appendChild(ni);
+        netbar.appendChild(el('span', '', 'Keine Verbindung. Änderungen werden erst gesendet, wenn Sie wieder online sind.'));
+        document.body.insertBefore(netbar, document.body.firstChild);
+      } else if (online && netbar) {
+        document.body.removeChild(netbar);
+        netbar = null;
+        showToast('Verbindung wiederhergestellt.', 'ok', 4000);
+      }
+    }
+    window.addEventListener('offline', function () { setNet(false); });
+    window.addEventListener('online', function () { setNet(true); });
+    if (navigator.onLine === false) { setNet(false); }
+    document.addEventListener('submit', function (e) {
+      if (navigator.onLine === false) {
+        e.preventDefault();
+        showToast('Keine Verbindung: Das Formular wurde nicht gesendet. Ihre Eingaben bleiben erhalten.', 'err', 8000);
+      }
+    }, true);
+
+    // ---- Fehlerseiten: Aktionen
+    document.querySelectorAll('[data-reload]').forEach(function (b) { b.addEventListener('click', function () { window.location.reload(); }); });
+    document.querySelectorAll('[data-back]').forEach(function (b) {
+      if (window.history.length > 1) { b.hidden = false; b.addEventListener('click', function () { window.history.back(); }); }
+    });
+
+    // ---- Nach oben (erscheint erst bei längerem Scrollen)
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var toTop = el('button', 'to-top');
+    toTop.type = 'button';
+    toTop.hidden = true;
+    toTop.setAttribute('aria-label', 'Nach oben');
+    var topi = el('i', 'bx bx-chevron-up');
+    topi.setAttribute('aria-hidden', 'true');
+    toTop.appendChild(topi);
+    toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); });
+    document.body.appendChild(toTop);
+    var topTick = false;
+    window.addEventListener('scroll', function () {
+      if (topTick) { return; }
+      topTick = true;
+      window.requestAnimationFrame(function () { toTop.hidden = window.scrollY < 700; topTick = false; });
+    }, { passive: true });
+
+    // ---- Formulare: Zeichenzähler (maxlength ab 20), selbstwachsende Textfelder, Fehlerhinweis in den Blick holen
+    var counterId = 0;
+    document.querySelectorAll('main input[maxlength], main textarea[maxlength]').forEach(function (f) {
+      var max = parseInt(f.getAttribute('maxlength'), 10);
+      var type = (f.getAttribute('type') || 'text').toLowerCase();
+      if (!(max >= 20) || ['text', 'search', 'url', 'email'].indexOf(type) === -1 && f.tagName !== 'TEXTAREA') { return; }
+      var c = el('p', 'counter');
+      c.id = 'cnt' + (++counterId);
+      var host = f.closest('.pw-wrap') || f;
+      host.parentNode.insertBefore(c, host.nextSibling);
+      f.setAttribute('aria-describedby', ((f.getAttribute('aria-describedby') || '') + ' ' + c.id).trim());
+      var upd = function () { var n = f.value.length; c.textContent = n + ' / ' + max; c.classList.toggle('warn', n >= max * 0.9); };
+      f.addEventListener('input', upd);
+      upd();
+    });
+    document.querySelectorAll('main textarea').forEach(function (t) {
+      var grow = function () { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 420) + 'px'; };
+      t.addEventListener('input', grow);
+      grow();
+    });
+    var firstErr = document.querySelector('main .alert-err[role="alert"]');
+    if (firstErr && !firstErr.closest('dialog')) {
+      firstErr.scrollIntoView({ block: 'nearest' });
+      if (document.activeElement === document.body) { firstErr.setAttribute('tabindex', '-1'); firstErr.focus({ preventScroll: true }); }
+    }
+
+    // ---- Tabellen: Dichte (kompakt) merken, ab 6 Zeilen
+    var dense = false;
+    try { dense = window.localStorage.getItem('vy:density') === 'compact'; } catch (err) { dense = false; }
+    root.classList.toggle('dense', dense);
+    var firstTable = document.querySelector('main .table-wrap');
+    if (firstTable && firstTable.querySelectorAll('tbody tr').length >= 6) {
+      var db = el('button', 'btn btn-secondary btn-sm density-btn');
+      db.type = 'button';
+      db.setAttribute('aria-pressed', dense ? 'true' : 'false');
+      var dbi = el('i', 'bx bx-list-ul');
+      dbi.setAttribute('aria-hidden', 'true');
+      db.appendChild(dbi);
+      db.appendChild(document.createTextNode(' Kompakt'));
+      db.addEventListener('click', function () {
+        dense = !dense;
+        root.classList.toggle('dense', dense);
+        db.setAttribute('aria-pressed', dense ? 'true' : 'false');
+        try { window.localStorage.setItem('vy:density', dense ? 'compact' : 'normal'); } catch (err) { /* ignorieren */ }
+      });
+      firstTable.parentNode.insertBefore(db, firstTable);
+    }
+
+    // ---- Zuletzt besuchte Seiten (nur im Konsolenbereich) für die Schnellsuche
+    var h1 = document.querySelector('main h1');
+    if (document.querySelector('.console') && h1) {
+      try {
+        var here = { href: window.location.pathname + window.location.search, label: h1.textContent.trim().slice(0, 60) };
+        var list0 = (JSON.parse(window.localStorage.getItem('vy:recent') || '[]') || []).filter(function (r) { return r && r.href !== here.href; });
+        list0.unshift(here);
+        window.localStorage.setItem('vy:recent', JSON.stringify(list0.slice(0, 6)));
+      } catch (err) { /* ignorieren */ }
+    }
   });
 })();

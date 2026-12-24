@@ -156,4 +156,61 @@ final class UiTest extends TestCase
         $this->assertStringContains('.pw-meter', $css);
         $this->assertStringContains('.copy-btn', $css);
     }
+
+    public function testErrorPagesOfferMatchingActions(): void
+    {
+        $b = $this->login($this->ctx(), 'user@example.org');
+        $p404 = $b->get('/gibt-es-nicht');
+        $this->assertSame(404, $p404->status);
+        $this->assertStringContains('Fehler 404', $p404->body);
+        $this->assertStringContains('Zur Startseite', $p404->body);
+        $this->assertStringNotContains('data-reload', $p404->body);
+        $p403 = $b->get('/admin');
+        $this->assertSame(403, $p403->status);
+        $this->assertStringContains('Fehler 403', $p403->body);
+        $this->assertStringContains('data-back', $p403->body);
+        $csrf = $b->post('/account/profile', ['_csrf' => 'falsch'], false);
+        $this->assertSame(403, $csrf->status);
+        $this->assertStringContains('data-reload', $csrf->body, 'abgelaufenes Formular: Neu laden anbieten');
+    }
+
+    public function testActivityIsGaplessAndCountsOnlyLoginEvents(): void
+    {
+        $ctx = $this->ctx();
+        $a = $ctx->app;
+        $a->audit->log('auth.login', 1);
+        $a->audit->log('auth.login', 1);
+        $a->audit->log('auth.login_failed', null);
+        $a->audit->log('admin.user_locked', 1);
+        $days = $a->admin->activity(14);
+        $this->assertSame(14, count($days));
+        $today = end($days);
+        $this->assertSame(gmdate('Y-m-d', \Vylaris\Core\Clock::now()), $today['day']);
+        $this->assertSame(2, $today['ok']);
+        $this->assertSame(1, $today['failed'], 'admin.* zählt nicht mit');
+        $this->assertSame(0, $days[0]['ok'] + $days[0]['failed'], 'frühere Tage ohne Ereignisse sind 0, nicht ausgelassen');
+        $this->assertSame(3, count($a->admin->activity(3)));
+    }
+
+    public function testDashboardShowsActivityChartWithTextAlternative(): void
+    {
+        $ctx = $this->ctx();
+        $b = $this->login($ctx, 'admin@example.org');
+        $page = $b->get('/admin')->body;
+        $this->assertStringContains('Anmeldungen, letzte 14 Tage', $page);
+        $this->assertStringContains('role="img"', $page);
+        $this->assertStringContains('Zahlen als Tabelle', $page);
+    }
+
+    public function testUiScriptShipsNewPatterns(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/ui.js');
+        foreach (['VylarisUI', 'navbar', 'netbar', 'to-top', 'vy:density', 'vy:recent', 'RelativeTimeFormat', 'toast-bar'] as $needle) {
+            $this->assertStringContains($needle, $js);
+        }
+        $css = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css');
+        foreach (['nav-slide', 'toast-run', 'forced-colors', 'pointer:coarse'] as $needle) {
+            $this->assertStringContains($needle, $css);
+        }
+    }
 }

@@ -151,4 +151,29 @@ final class AdminService
             'failed24h' => $count("SELECT COUNT(*) FROM audit_log WHERE event = 'auth.login_failed' AND created_at > ?", [Clock::db(Clock::now() - 86400)]),
         ];
     }
+
+    /**
+     * Anmeldungen und Fehlanmeldungen pro Tag (UTC) aus dem Audit-Log, lückenlos für die letzten $days Tage (heute zuletzt).
+     *
+     * @return list<array{day:string,ok:int,failed:int}>
+     */
+    public function activity(int $days = 14): array
+    {
+        $days = max(2, min(90, $days));
+        $from = gmdate('Y-m-d', Clock::now() - ($days - 1) * 86400);
+        $out = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $out[gmdate('Y-m-d', Clock::now() - $i * 86400)] = ['day' => gmdate('Y-m-d', Clock::now() - $i * 86400), 'ok' => 0, 'failed' => 0];
+        }
+        $rows = $this->db->all(
+            "SELECT SUBSTR(created_at, 1, 10) AS d, event, COUNT(*) AS n FROM audit_log WHERE created_at >= ? AND event IN ('auth.login', 'auth.login_failed') GROUP BY SUBSTR(created_at, 1, 10), event",
+            [$from . ' 00:00:00']
+        );
+        foreach ($rows as $r) {
+            if (isset($out[$r['d']])) {
+                $out[$r['d']][$r['event'] === 'auth.login' ? 'ok' : 'failed'] = (int) $r['n'];
+            }
+        }
+        return array_values($out);
+    }
 }

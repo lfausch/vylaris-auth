@@ -38,6 +38,8 @@
     --n-800: 30 41 59;
     --n-900: 15 23 42;
     --n-950: 2 6 23;
+    --dur-fast: 120ms; --dur: 180ms; --dur-slow: 300ms;
+    --ease: cubic-bezier(.2, 0, 0, 1);
     --r-lg: .5rem; --r-xl: .75rem; --r-2xl: 1rem;
     --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
@@ -245,6 +247,61 @@
   .wiz-summary { @apply grid gap-2 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]; }
   .wiz-summary dt { @apply text-slate-500; }
   .wiz-summary dd { @apply break-words font-medium; }
+}
+
+@layer components {
+  /* ---------------- Bewegung: zentrale Dauer/Easing (--dur-*, --ease); prefers-reduced-motion schaltet alles ab */
+  .btn, .link, .icon-btn, .side-link, .card-hover, .alert-x, .input { transition-duration: var(--dur-fast); transition-timing-function: var(--ease); }
+
+  /* ---------------- Seitenwechsel-Fortschritt (ui.js: nur bei langsamer Navigation, unbestimmt – kein erfundener Prozentwert) */
+  .navbar { @apply pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 overflow-hidden opacity-0; transition: opacity var(--dur) var(--ease); }
+  .navbar.on { @apply opacity-100; }
+  .navbar::before { content: ''; @apply absolute inset-y-0 w-1/3 bg-brand-600 dark:bg-brand-400; animation: nav-slide 1.1s var(--ease) infinite; }
+  @keyframes nav-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  body.is-navigating main { @apply opacity-70; transition: opacity var(--dur-slow) var(--ease); }
+
+  /* ---------------- Verbindungshinweis */
+  .netbar { @apply sticky top-0 z-[65] flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-100; }
+
+  /* ---------------- Toast: Fortschrittsbalken (reine Anzeige der Restzeit), stoppt beim Überfahren/Fokussieren */
+  .toast { @apply relative overflow-hidden; }
+  .toast-bar { @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-current opacity-30; animation: toast-run var(--toast-ms, 7000ms) linear forwards; }
+  .toast:hover .toast-bar, .toast:focus-within .toast-bar { animation-play-state: paused; }
+  @keyframes toast-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .toast-err { @apply border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200; }
+  .toast-info { @apply border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100; }
+
+  /* ---------------- Nach oben, Zeichenzähler, Tabellendichte */
+  .to-top { @apply fixed bottom-4 left-4 z-50 grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
+  .counter { @apply mt-1 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400; }
+  .counter.warn { @apply font-medium text-amber-700 dark:text-amber-300; }
+  .dense .table-wrap th, .dense .table-wrap td { @apply py-0.5; }
+  .density-btn { @apply mb-2 ml-auto flex; }
+  .palette-head { @apply px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-slate-400; }
+
+  /* ---------------- Skeleton (für künftig asynchron nachgeladene Bereiche; Struktur wie der spätere Inhalt) */
+  .skeleton { @apply relative overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800; }
+  .skeleton::after { content: ''; @apply absolute inset-0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .5), transparent); transform: translateX(-100%); animation: skel 1.4s var(--ease) infinite; }
+  .dark .skeleton::after, html[data-theme='dark'] .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .08), transparent); }
+  @keyframes skel { to { transform: translateX(100%); } }
+}
+
+/* Barrierefreiheit: größere Zielflächen bei Touch, sichtbare Konturen im Kontrastmodus */
+@media (pointer: coarse) {
+  .btn, .icon-btn, .side-link, .theme-toggle { min-height: 2.75rem; }
+  .btn-sm { min-height: 2.25rem; }
+  .input { min-height: 2.75rem; }
+}
+@media (forced-colors: active) {
+  .btn, .badge, .card, .alert, .input { border: 1px solid CanvasText; }
+  .navbar::before, .toast-bar { background: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar::before, .toast-bar, .skeleton::after { animation: none !important; }
+  .toast-bar { display: none; }
+}
+@media print {
+  .navbar, .netbar, .to-top, .toasts, .sidebar, .topbar { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

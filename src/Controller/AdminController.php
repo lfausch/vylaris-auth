@@ -58,7 +58,7 @@ final class AdminController extends BaseController
     private function dashboard(array $user): Response
     {
         $upd = $this->app->policy->isSuperAdmin((int) $user['id']) ? $this->app->updater->updateAvailable() : null;
-        return $this->render('admin/dashboard', ['updateAvailable' => $upd, 'version' => $this->app->updater->currentVersion(), 'changelog' => $this->app->changelog->unseen((int) $user['id'], $this->app->updater->currentVersion()), 'stats' => $this->app->admin->stats(), 'events' => $this->app->audit->recent(10), 'flash' => $this->app->session()->flash('ok')]);
+        return $this->render('admin/dashboard', ['updateAvailable' => $upd, 'version' => $this->app->updater->currentVersion(), 'changelog' => $this->app->changelog->unseen((int) $user['id'], $this->app->updater->currentVersion()), 'stats' => $this->app->admin->stats(), 'activity' => $this->app->admin->activity(14), 'events' => $this->app->audit->recent(10), 'flash' => $this->app->session()->flash('ok')]);
     }
 
     private function changelogSeen(array $user): Response

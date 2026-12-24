@@ -242,6 +242,9 @@ final class App
 
     public function page(string $template, array $data = [], int $status = 200): Response
     {
+        if ($template === 'error') {
+            $data += ['code' => $status];
+        }
         return Response::html($this->view->render($template, $data), $status);
     }
 
